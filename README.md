@@ -1,4 +1,4 @@
-# Ashby & Vale Financial Dashboard v0.8.0
+# Ashby & Vale Financial Dashboard v0.9.0
 
 The Ashby & Vale dashboard is a freelancer dashboard app that in its final version will allow users to create an account, log in and view their data in their own personal workspace. 
 
@@ -19,11 +19,11 @@ The Ashby & Vale dashboard is a freelancer dashboard app that in its final versi
 
 ## New Features
 
-v0.8.0 makes the revenue chart tell the truth:
+v0.9.0 gives the database a recorded history:
 
-- The **Revenue** chart is now worked out from the invoices you have marked paid, counted on the day the money arrived. It always matches your invoices and the "Collected" card. Before, it showed twelve made-up monthly figures that never changed.
-- Switch the chart between the last **30 days** (by day), the last **quarter** (by week) and the last **year** (by month). The choice is kept in the page address, so it survives a reload and can be bookmarked or shared.
-- The chart shows the total received in the chosen period, and months, weeks or days with no payments show as zero instead of disappearing.
+- Every stage of the database schema, from the tutorial starter to today, is now a numbered SQL file in `db/migrations/`. Each stage can be rebuilt by replaying the files up to it, and new changes are added as new files.
+- `pnpm db:migrate` builds or upgrades the database, and `pnpm db:status` shows which changes it already has. Each database records what has been applied to it, so every change runs exactly once.
+- The app now also runs against a PostgreSQL server on your own computer, not only a hosted one.
 
 ## Project History 
 
@@ -101,7 +101,7 @@ Visit the live site: [https://financial-dashboard-one-bice.vercel.app/](https://
 
 ### Run locally
 
-You will need Node.js 20.9 or later, [pnpm](https://pnpm.io/) and a [Supabase](https://supabase.com/) project, which provides both the PostgreSQL database and the storage for client photos.
+You will need Node.js 22.18 or later (the database scripts are TypeScript files that Node runs directly), [pnpm](https://pnpm.io/) and a [Supabase](https://supabase.com/) project, which provides the storage for client photos and can also provide the PostgreSQL database. A PostgreSQL server on your own computer works too: point `POSTGRES_URL` at `localhost` and the app connects to it without SSL.
 
 1. Clone the repository and install the dependencies:
 
@@ -129,15 +129,25 @@ You will need Node.js 20.9 or later, [pnpm](https://pnpm.io/) and a [Supabase](h
    SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
    ```
 
-3. Start the development server:
+3. Create the database tables:
+
+   ```bash
+   pnpm db:migrate
+   ```
+
+   The schema is a series of numbered SQL files in `db/migrations/`, applied in order. The database records which ones it already has, so running the command again only applies new ones. `pnpm db:status` lists them.
+
+   **Database from v0.8.0 or earlier:** it was built by the old seed route and has no record of migrations yet. Run `pnpm db:baseline 0006` once first, to record that it already matches migrations 0001 to 0006.
+
+4. Start the development server:
 
    ```bash
    pnpm dev
    ```
 
-4. Fill the database with sample data by visiting [http://localhost:3000/seed](http://localhost:3000/seed) once. This creates the tables and the photo storage bucket, and adds sample users, customers and invoices. Revenue is calculated from the paid invoices, so it needs no data of its own. Visiting it again is safe: it also upgrades a database created by an earlier version (since v0.8.0 that includes removing the old `revenue` table).
+5. Fill the database with sample data by visiting [http://localhost:3000/seed](http://localhost:3000/seed) once. This adds sample users, customers and invoices and creates the photo storage bucket. It also applies any pending migrations first, so on a new database it can replace step 3. Revenue is calculated from the paid invoices, so it needs no data of its own. Visiting it again is safe.
 
-5. Open [http://localhost:3000](http://localhost:3000) and log in with one of the sample accounts. Each has its own workspace:
+6. Open [http://localhost:3000](http://localhost:3000) and log in with one of the sample accounts. Each has its own workspace:
 
    - Email: `user@nextmail.com`, password: `123456`
    - Email: `user2@nextmail.com`, password: `123456`

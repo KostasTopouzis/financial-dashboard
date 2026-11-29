@@ -1,5 +1,43 @@
 # The Ashby & Vale financial dashboard changelog
 
+v0.9.0: Database schema history as SQL migrations | 2026-11-29 13:50
+
+Category: architecture
+
+- db/migrations/0001-0006: new numbered SQL files rebuilt from the
+  git history of app/seed/route.ts, one per schema-changing commit
+  (tutorial starter, workspaces, client management, sign-up, due
+  dates, computed revenue). Replaying them gives the same schema and
+  data as the old seed route, checked by comparing pg_dump output on
+  fresh and upgraded databases.
+- db/migrate.ts: new migration runner. Applies pending files in
+  order, each in its own transaction under an advisory lock, and
+  records them in a schema_migrations table. Refuses to run on a
+  database that has tables but no history, and offers a baseline
+  command for one created before migrations existed.
+- db/client.ts: new shared createSql() helper. Requires TLS for
+  remote databases and skips it for localhost, so the app also runs
+  against a local Postgres without SSL.
+- app/seed/route.ts: no longer holds any schema SQL. It runs pending
+  migrations, then inserts the demo data.
+- app/lib/data.ts, app/lib/actions.ts: connect through createSql().
+
+Category: tooling
+
+- package.json: db:migrate, db:status and db:baseline scripts (Node
+  runs the TypeScript runner directly).
+- next.config.ts: the migration files are traced into the /seed
+  function, since they are read at runtime.
+- tsconfig.json: allowImportingTsExtensions, needed for the runner's
+  ./client.ts import when Node runs it without a bundler.
+
+Category: documentation
+
+- README.md: version (0.9.0), New Features, minimum Node.js version
+  and database setup steps (migrate, seed, one-time baseline).
+- package.json: version bumped to 0.9.0.
+
+
 v0.8.0: Revenue calculated from paid invoices, with a period filter | 2026-11-29 13:01
 
 Category: architecture

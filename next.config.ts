@@ -15,6 +15,11 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: customerImages,
   },
+  // The /seed route reads the SQL migration files at runtime, so the
+  // bundler can't see them. List them so they ship with that function.
+  outputFileTracingIncludes: {
+    '/seed': ['./db/migrations/*.sql'],
+  },
   experimental: {
     serverActions: {
       // Photos may be up to 1 MB. The default Server Action body limit is

@@ -1,4 +1,4 @@
-import postgres from 'postgres';
+import { createSql } from '@/db/client';
 import { cache } from 'react';
 import {
   AgingBucket,
@@ -16,7 +16,7 @@ import { REVENUE_PERIODS, RevenuePeriod } from './revenue-periods';
 import { formatCurrency } from './utils';
 import { requireUser } from './dal';
 
-const sql = postgres(process.env.POSTGRES_URL!, { ssl: 'require' });
+const sql = createSql();
 
 // Every function below starts with requireUser() and filters by its id.
 // Reading the session uses cookies, which also makes Next.js render these

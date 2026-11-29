@@ -2,6 +2,7 @@
 
 import { CustomerField, InvoiceForm } from '@/app/lib/definitions';
 import {
+  CalendarDaysIcon,
   CheckIcon,
   ClockIcon,
   CurrencyDollarIcon,
@@ -72,6 +73,34 @@ export default function EditInvoiceForm({
           </div>
         </div>
 
+        {/* Due date */}
+        <div className="mb-4">
+          <label htmlFor="dueDate" className="mb-2 block text-sm font-semibold text-ink">
+            Due date
+          </label>
+          <div className="relative">
+            <input
+              id="dueDate"
+              name="dueDate"
+              type="date"
+              required
+              defaultValue={invoice.due_date}
+              min={invoice.date}
+              className="field-input peer font-figures tabular-nums"
+              aria-describedby="due-date-error"
+            />
+            <CalendarDaysIcon className="pointer-events-none absolute left-3 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-muted peer-focus:text-ink" aria-hidden="true" />
+          </div>
+        </div>
+        <div id="due-date-error" aria-live="polite" aria-atomic="true">
+          {state.errors?.dueDate &&
+            state.errors.dueDate.map((error: string) => (
+              <p className="mt-2 text-sm text-danger" key={error}>
+                {error}
+              </p>
+            ))}
+        </div>
+
         {/* Invoice Status */}
         <fieldset>
           <legend className="mb-2 block text-sm font-semibold text-ink">
@@ -115,6 +144,12 @@ export default function EditInvoiceForm({
           </div>
         </fieldset>
       </div>
+      <div id="state-error" aria-live="polite" aria-atomic="true">
+        {state.message && (
+          <p className="mt-2 text-sm text-danger">{state.message}</p>
+        )}
+      </div>
+
       <div className="mt-6 flex justify-end gap-4">
         <Link
           href="/dashboard/invoices"

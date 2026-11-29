@@ -1,25 +1,27 @@
-# Ashby & Vale Financial Dashboard v0.6.1
+# Ashby & Vale Financial Dashboard v0.7.0
 
 The Ashby & Vale dashboard is a freelancer dashboard app that in its final version will allow users to create an account, log in and view their data in their own personal workspace. 
 
 ![Ashby & Vale Dashboard home page](/public/home-page-signup.png "Home Page")
 **Home Page**
 
-![Ashby & Vale Dashboard overview page](/public/dashboard-page-light.png "Overview Page | Light Theme")
+![Ashby & Vale Dashboard overview page](/public/dashboard-page-coloured-bar-light.png "Overview Page | Light Theme")
 **Overview Page | Light Theme**
 
-![Ashby & Vale Dashboard overview Page - dark Theme](/public/dashboard-page-dark.png "Overview Page | Dark Theme")
+![Ashby & Vale Dashboard overview Page - dark Theme](/public/dashboard-page-coloured-bar-dark.png "Overview Page | Dark Theme")
 **Overview Page | Dark Theme**
 
-![Ashby & Vale Dashboard invoices page](/public/invoices-page-light.png "Invoices Page | Light Theme")
+![Ashby & Vale Dashboard invoices page](/public/invoices-page-overdue-light.png "Invoices Page | Light Theme")
 **Invoices Page | Light Theme**
 
 ## New Features
 
-v0.6.1 gives Ashby & Vale its own browser icon:
+v0.7.0 answers "who owes me money, and how late is it?":
 
-- Browser tabs, bookmarks and history now show the Ashby & Vale mark: a cream A and V joined by a shared stroke, with a brass crossbar, on bottle green.
-- Adding the dashboard to an iPhone or iPad home screen shows the same mark.
+- Every invoice now has a due date, 30 days after issue by default and editable on the invoice form.
+- Unpaid invoices past their due date are marked **Overdue** in the invoice list and on each client's page. The status is worked out from the date every time, so it never goes stale.
+- A new **Receivables aging** card on the overview splits unpaid money into not yet due, 1–30, 31–60 and 60+ days late, with a link to the overdue invoices.
+- A **Mark as paid** button on each unpaid invoice records when it was paid in one click.
 
 ## Project History 
 

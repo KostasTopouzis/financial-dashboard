@@ -1,5 +1,10 @@
+import clsx from 'clsx';
 import CustomerAvatar from '@/app/ui/customers/avatar';
-import { UpdateInvoice, DeleteInvoice } from '@/app/ui/invoices/buttons';
+import {
+  UpdateInvoice,
+  DeleteInvoice,
+  MarkInvoicePaid,
+} from '@/app/ui/invoices/buttons';
 import InvoiceStatus from '@/app/ui/invoices/status';
 import { formatDateToLocal, formatCurrency } from '@/app/lib/utils';
 import { fetchFilteredInvoices } from '@/app/lib/data';
@@ -52,10 +57,12 @@ export default async function InvoicesTable({
                   {formatCurrency(invoice.amount)}
                 </p>
                 <p className="text-sm text-muted">
-                  {formatDateToLocal(invoice.date)}
+                  {formatDateToLocal(invoice.date)} · Due{' '}
+                  {formatDateToLocal(invoice.due_date)}
                 </p>
               </div>
               <div className="flex gap-2">
+                {invoice.status !== 'paid' && <MarkInvoicePaid id={invoice.id} />}
                 <UpdateInvoice id={invoice.id} />
                 <DeleteInvoice id={invoice.id} />
               </div>
@@ -80,6 +87,9 @@ export default async function InvoicesTable({
               </th>
               <th scope="col" className="eyebrow px-3 py-3">
                 Date
+              </th>
+              <th scope="col" className="eyebrow px-3 py-3">
+                Due
               </th>
               <th scope="col" className="eyebrow px-3 py-3">
                 Status
@@ -110,11 +120,20 @@ export default async function InvoicesTable({
                 <td className="whitespace-nowrap px-3 py-3 font-figures tabular-nums text-muted">
                   {formatDateToLocal(invoice.date)}
                 </td>
+                <td
+                  className={clsx(
+                    'whitespace-nowrap px-3 py-3 font-figures tabular-nums',
+                    invoice.status === 'overdue' ? 'font-semibold text-danger' : 'text-muted',
+                  )}
+                >
+                  {formatDateToLocal(invoice.due_date)}
+                </td>
                 <td className="whitespace-nowrap px-3 py-3">
                   <InvoiceStatus status={invoice.status} />
                 </td>
                 <td className="whitespace-nowrap py-3 pl-3 pr-6">
                   <div className="flex justify-end gap-2">
+                    {invoice.status !== 'paid' && <MarkInvoicePaid id={invoice.id} />}
                     <UpdateInvoice id={invoice.id} />
                     <DeleteInvoice id={invoice.id} />
                   </div>

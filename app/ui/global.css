@@ -27,6 +27,15 @@
   }
 }
 
+/* Native date pickers draw their own calendar icon and popup. Tell the
+   browser which theme is active so they aren't dark-on-dark. */
+input[type='date'] {
+  color-scheme: light;
+}
+[data-theme='dark'] input[type='date'] {
+  color-scheme: dark;
+}
+
 input[type='number'] {
   -moz-appearance: textfield;
   appearance: textfield;

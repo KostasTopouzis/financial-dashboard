@@ -4,3 +4,4 @@
 4. Complete Customer Page.
 5. Add Sign-up page and mechanism.
 6. Create favicon.
+7. Add invoice due dates, overdue status and aging view.

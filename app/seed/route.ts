@@ -2,6 +2,7 @@ import bcrypt from 'bcrypt';
 import postgres from 'postgres';
 import { invoices, customers, revenue, users } from '../lib/placeholder-data';
 import { ensureCustomerImageBucket } from '../lib/customer-images';
+import { DEFAULT_PAYMENT_TERMS_DAYS } from '../lib/invoice-terms';
 
 const sql = postgres(process.env.POSTGRES_URL!, { ssl: 'require' });
 
@@ -114,6 +115,11 @@ async function seedInvoices(tx: Tx) {
       amount INT NOT NULL,
       status VARCHAR(255) NOT NULL,
       date DATE NOT NULL,
+      due_date DATE NOT NULL,
+      paid_at TIMESTAMPTZ,
+      CONSTRAINT invoices_due_after_issue_check CHECK (due_date >= date),
+      CONSTRAINT invoices_paid_at_matches_status_check
+        CHECK ((status = 'paid') = (paid_at IS NOT NULL)),
       CONSTRAINT invoices_user_id_fkey
         FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
       CONSTRAINT invoices_customer_owner_fkey
@@ -179,6 +185,55 @@ async function seedInvoices(tx: Tx) {
     ON invoices (user_id, date DESC)
   `;
 
+  // Due dates and payment dates. "Overdue" is deliberately NOT a column:
+  // it depends on today's date, so a stored flag would be wrong by
+  // tomorrow. Queries work it out from status and due_date instead.
+  //
+  // Existing database: older invoices get the usual 30-day terms, and
+  // paid ones are assumed to have been paid on their issue date, which is
+  // the best guess available.
+  await tx`ALTER TABLE invoices ADD COLUMN IF NOT EXISTS due_date DATE`;
+  await tx`
+    UPDATE invoices SET due_date = date + ${DEFAULT_PAYMENT_TERMS_DAYS}::int
+    WHERE due_date IS NULL
+  `;
+  await tx`ALTER TABLE invoices ALTER COLUMN due_date SET NOT NULL`;
+  await tx`ALTER TABLE invoices ADD COLUMN IF NOT EXISTS paid_at TIMESTAMPTZ`;
+  await tx`
+    UPDATE invoices SET paid_at = date::timestamptz
+    WHERE status = 'paid' AND paid_at IS NULL
+  `;
+  await tx`
+    UPDATE invoices SET paid_at = NULL
+    WHERE status <> 'paid' AND paid_at IS NOT NULL
+  `;
+  // The database keeps the two new columns honest: an invoice can't be
+  // due before it was issued, and paid_at is set exactly when it's paid.
+  await tx`
+    DO $$ BEGIN
+      IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'invoices_due_after_issue_check'
+      ) THEN
+        ALTER TABLE invoices
+        ADD CONSTRAINT invoices_due_after_issue_check CHECK (due_date >= date);
+      END IF;
+      IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'invoices_paid_at_matches_status_check'
+      ) THEN
+        ALTER TABLE invoices
+        ADD CONSTRAINT invoices_paid_at_matches_status_check
+          CHECK ((status = 'paid') = (paid_at IS NOT NULL));
+      END IF;
+    END $$;
+  `;
+  // The aging card only reads unpaid invoices, so a partial index on just
+  // those rows stays small however many paid invoices pile up.
+  await tx`
+    CREATE INDEX IF NOT EXISTS invoices_unpaid_due_date_idx
+    ON invoices (user_id, due_date)
+    WHERE status = 'pending'
+  `;
+
   // Invoices have no fixed ids in the demo data, so ON CONFLICT cannot
   // stop duplicates. Instead, only seed a workspace that has no invoices.
   for (const user of users) {
@@ -189,8 +244,12 @@ async function seedInvoices(tx: Tx) {
 
     for (const invoice of invoices.filter((i) => i.user_id === user.id)) {
       await tx`
-        INSERT INTO invoices (customer_id, user_id, amount, status, date)
-        VALUES (${invoice.customer_id}, ${invoice.user_id}, ${invoice.amount}, ${invoice.status}, ${invoice.date})
+        INSERT INTO invoices (customer_id, user_id, amount, status, date, due_date, paid_at)
+        VALUES (
+          ${invoice.customer_id}, ${invoice.user_id}, ${invoice.amount},
+          ${invoice.status}, ${invoice.date}, ${invoice.due_date},
+          ${invoice.paid_at}::timestamptz
+        )
       `;
     }
   }

@@ -1,6 +1,8 @@
 import postgres from 'postgres';
 import { cache } from 'react';
 import {
+  AgingBucket,
+  AgingBucketKey,
   CustomerField,
   CustomerInvoice,
   CustomerSummary,
@@ -24,6 +26,20 @@ const sql = postgres(process.env.POSTGRES_URL!, { ssl: 'require' });
 // malformed UUID, which would show the error page instead of "not found".
 const isUuid = (value: string) =>
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+
+// The status the UI shows. "Overdue" is computed here on every read rather
+// than stored, because it changes with the calendar, not with any write:
+// a stored flag would need a nightly job to stay correct.
+// A function, not a constant, so each query gets its own fragment.
+// CURRENT_DATE is the database's date (UTC), matching how issue dates are
+// stamped in createInvoice.
+const invoiceDisplayStatus = () => sql`
+  (CASE
+    WHEN invoices.status = 'pending' AND invoices.due_date < CURRENT_DATE
+      THEN 'overdue'
+    ELSE invoices.status
+  END)
+`;
 
 export async function fetchRevenue() {
   const { id: userId } = await requireUser();
@@ -107,6 +123,49 @@ export async function fetchCardData() {
   }
 }
 
+const AGING_BUCKETS: AgingBucketKey[] = ['current', '1-30', '31-60', '60+'];
+
+// "Who owes me money, and how late is it?" Every unpaid invoice falls into
+// one bucket by days past its due date. Subtracting two DATEs in Postgres
+// gives a whole number of days, so no interval maths is needed.
+export async function fetchAgingSummary(): Promise<AgingBucket[]> {
+  const { id: userId } = await requireUser();
+  try {
+    const rows = await sql<
+      { key: AgingBucketKey; invoice_count: number; amount: string }[]
+    >`
+      SELECT
+        CASE
+          WHEN CURRENT_DATE - due_date <= 0  THEN 'current'
+          WHEN CURRENT_DATE - due_date <= 30 THEN '1-30'
+          WHEN CURRENT_DATE - due_date <= 60 THEN '31-60'
+          ELSE '60+'
+        END AS key,
+        COUNT(*)::int AS invoice_count,
+        SUM(amount) AS amount
+      FROM invoices
+      WHERE user_id = ${userId} AND status = 'pending'
+      GROUP BY key
+    `;
+
+    // GROUP BY only returns buckets that have invoices. Fill in the empty
+    // ones so the card always shows all four, in order.
+    // SUM of an INT column is a bigint, which the driver returns as a
+    // string to avoid losing precision.
+    return AGING_BUCKETS.map((key) => {
+      const row = rows.find((r) => r.key === key);
+      return {
+        key,
+        invoice_count: row?.invoice_count ?? 0,
+        amount: Number(row?.amount ?? 0),
+      };
+    });
+  } catch (error) {
+    console.error('Database Error:', error);
+    throw new Error('Failed to fetch the aging summary.');
+  }
+}
+
 const ITEMS_PER_PAGE = 6;
 export async function fetchFilteredInvoices(
   query: string,
@@ -124,7 +183,8 @@ export async function fetchFilteredInvoices(
         invoices.id,
         invoices.amount,
         invoices.date,
-        invoices.status,
+        invoices.due_date,
+        ${invoiceDisplayStatus()} AS status,
         customers.name,
         customers.email,
         customers.image_url
@@ -136,7 +196,8 @@ export async function fetchFilteredInvoices(
           customers.email ILIKE ${`%${query}%`} OR
           invoices.amount::text ILIKE ${`%${query}%`} OR
           invoices.date::text ILIKE ${`%${query}%`} OR
-          invoices.status ILIKE ${`%${query}%`}
+          invoices.due_date::text ILIKE ${`%${query}%`} OR
+          ${invoiceDisplayStatus()} ILIKE ${`%${query}%`}
         )
       ORDER BY invoices.date DESC
       LIMIT ${ITEMS_PER_PAGE} OFFSET ${offset}
@@ -161,7 +222,8 @@ export async function fetchInvoicesPages(query: string) {
         customers.email ILIKE ${`%${query}%`} OR
         invoices.amount::text ILIKE ${`%${query}%`} OR
         invoices.date::text ILIKE ${`%${query}%`} OR
-        invoices.status ILIKE ${`%${query}%`}
+        invoices.due_date::text ILIKE ${`%${query}%`} OR
+        ${invoiceDisplayStatus()} ILIKE ${`%${query}%`}
       )
   `;
 
@@ -185,6 +247,8 @@ export async function fetchInvoiceById(id: string) {
         invoices.id,
         invoices.customer_id,
         invoices.amount,
+        invoices.date::text AS date,
+        invoices.due_date::text AS due_date,
         invoices.status
       FROM invoices
       WHERE invoices.id = ${id} AND invoices.user_id = ${userId};
@@ -302,10 +366,15 @@ export async function fetchCustomerInvoices(customerId: string) {
 
   try {
     const invoices = await sql<CustomerInvoice[]>`
-      SELECT id, amount, date::text AS date, status
+      SELECT
+        invoices.id,
+        invoices.amount,
+        invoices.date::text AS date,
+        invoices.due_date::text AS due_date,
+        ${invoiceDisplayStatus()} AS status
       FROM invoices
-      WHERE customer_id = ${customerId} AND user_id = ${userId}
-      ORDER BY date DESC
+      WHERE invoices.customer_id = ${customerId} AND invoices.user_id = ${userId}
+      ORDER BY invoices.date DESC
     `;
 
     return invoices;

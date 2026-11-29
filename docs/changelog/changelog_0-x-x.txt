@@ -1,5 +1,62 @@
 # The Ashby & Vale financial dashboard changelog
 
+v0.7.0: Due dates, overdue status and receivables aging | 2026-11-29 11:46
+
+Category: architecture
+
+- app/seed/route.ts: invoices get a due_date (required) and a
+  paid_at (set only once paid). Existing databases are upgraded on
+  the next visit to /seed: due dates default to 30 days after issue,
+  and paid invoices are dated to their issue date. Two CHECK
+  constraints keep the data honest (due date not before the issue
+  date; paid_at set exactly when the status is paid), and a partial
+  index covers unpaid invoices for the aging query.
+- app/lib/data.ts: "overdue" is derived in SQL on every read (a
+  pending invoice past its due date) instead of being stored, since
+  it changes with the calendar. The invoice list, its search and the
+  customer history all use it. New fetchAgingSummary groups unpaid
+  money into not yet due, 1-30, 31-60 and 60+ days late with CASE,
+  date subtraction and GROUP BY.
+- app/lib/actions.ts: create and edit validate a due date (not in
+  the past on create; not before the issue date on edit, enforced by
+  the database). paid_at follows the status. New markInvoicePaid
+  action only changes pending invoices, so a double click cannot
+  overwrite the payment time. Amounts are now rounded to whole
+  cents.
+- app/lib/invoice-terms.ts: new shared 30-day payment terms and UTC
+  date helpers.
+- app/lib/definitions.ts: stored and displayed invoice statuses are
+  separate types; new aging bucket types.
+- app/lib/placeholder-data.ts: demo invoice dates are counted back
+  from the day /seed runs, so the aging card shows money in every
+  bucket.
+
+Category: frontend
+
+- app/ui/dashboard/aging-card.tsx: new "Receivables aging" card on
+  the overview, with a share bar, totals and invoice counts per
+  bucket, and a link to the overdue invoices.
+- app/dashboard/(overview)/page.tsx, app/ui/skeletons.tsx: the card
+  streams in behind its own skeleton; the invoice table skeleton
+  gains a Due column.
+- app/ui/invoices/status.tsx: red "Overdue" badge.
+- app/ui/invoices/buttons.tsx: new "Mark as paid" row action.
+- app/ui/invoices/table.tsx, app/ui/customers/invoice-history.tsx:
+  Due column, highlighted when overdue, and the mark-as-paid button
+  on unpaid rows. The history table scrolls sideways on small
+  screens.
+- app/ui/invoices/create-form.tsx, app/ui/invoices/edit-form.tsx,
+  app/dashboard/invoices/create/page.tsx: due date field, defaulting
+  to 30 days from today. The edit form now shows its error message.
+- app/ui/global.css: date pickers follow the light or dark theme.
+
+Category: documentation
+
+- README.md: version (0.7.0) and New Features.
+- docs/progress.md: due dates and aging view done.
+- package.json: version bumped to 0.7.0.
+
+
 v0.6.1: Favicon with the A and V ligature | 2026-11-26 15:26
 
 Category: frontend

@@ -10,8 +10,9 @@ import {
   InvoiceForm,
   InvoicesTable,
   LatestInvoiceRaw,
-  Revenue,
+  RevenuePoint,
 } from './definitions';
+import { REVENUE_PERIODS, RevenuePeriod } from './revenue-periods';
 import { formatCurrency } from './utils';
 import { requireUser } from './dal';
 
@@ -41,21 +42,48 @@ const invoiceDisplayStatus = () => sql`
   END)
 `;
 
-export async function fetchRevenue() {
+// Revenue is the money from paid invoices, counted on the day it arrived
+// (paid_at), not the day the invoice was issued. It is calculated here on
+// every read instead of being kept in its own table, so the chart can never
+// disagree with the invoices or with the "Collected" card.
+//
+// generate_series lists every day, week or month in the period first, so a
+// slice with no payments still shows up as zero instead of going missing.
+// The current slice comes last and may still be in progress.
+export async function fetchRevenue(
+  period: RevenuePeriod,
+): Promise<RevenuePoint[]> {
   const { id: userId } = await requireUser();
+  // These come from a fixed table, never from the URL (see revenue-periods).
+  const { unit, step, buckets } = REVENUE_PERIODS[period];
   try {
-    // Sort Jan..Dec by calendar position, not alphabetically.
-    const data = await sql<Revenue[]>`
-      SELECT month, revenue
-      FROM revenue
-      WHERE user_id = ${userId}
-      ORDER BY array_position(
-        ARRAY['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
-        month::text
+    const rows = await sql<{ bucket_start: string; amount: string }[]>`
+      WITH slices AS (
+        SELECT generate_series(
+          date_trunc(${unit}, CURRENT_DATE::timestamptz)
+            - (${buckets - 1})::int * ${step}::interval,
+          date_trunc(${unit}, CURRENT_DATE::timestamptz),
+          ${step}::interval
+        ) AS slice_start
       )
+      SELECT
+        to_char(slices.slice_start, 'YYYY-MM-DD') AS bucket_start,
+        COALESCE(SUM(invoices.amount), 0) AS amount
+      FROM slices
+      LEFT JOIN invoices
+        ON invoices.user_id = ${userId}
+        AND invoices.status = 'paid'
+        AND invoices.paid_at >= slices.slice_start
+        AND invoices.paid_at < slices.slice_start + ${step}::interval
+      GROUP BY slices.slice_start
+      ORDER BY slices.slice_start
     `;
 
-    return data;
+    // SUM returns a bigint, which the driver hands back as a string.
+    return rows.map((row) => ({
+      bucket_start: row.bucket_start,
+      amount: Number(row.amount),
+    }));
   } catch (error) {
     console.error('Database Error:', error);
     throw new Error('Failed to fetch revenue data.');

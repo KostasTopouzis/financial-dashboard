@@ -1,5 +1,52 @@
 # The Ashby & Vale financial dashboard changelog
 
+v0.8.0: Revenue calculated from paid invoices, with a period filter | 2026-11-29 13:01
+
+Category: architecture
+
+- app/lib/data.ts: fetchRevenue(period) sums paid invoices by the
+  date they were paid (paid_at) on every read, instead of reading a
+  stored table. generate_series lists every day, week or month in
+  the period, so slices with no payments show as zero. The chart now
+  always matches the invoices and the "Collected" card, uses cents
+  like everything else, and every slice has a real date and year.
+- app/lib/revenue-periods.ts: new fixed list of periods (30 days by
+  day, quarter by week, year by month). Unknown URL values fall back
+  to the year, so nothing from the URL reaches the SQL.
+- app/seed/route.ts: the revenue table is dropped on the next visit
+  to /seed, and a partial index on paid invoices by payment date
+  serves the chart's date ranges.
+- app/lib/placeholder-data.ts: the hardcoded monthly revenue figures
+  are removed.
+- app/lib/definitions.ts: the Revenue type is replaced by
+  RevenuePoint (slice start date and amount in cents).
+
+Category: frontend
+
+- app/dashboard/(overview)/page.tsx: reads the period from the URL
+  (?period=) on the server, like the invoice search. The chart's
+  Suspense boundary is keyed by period, so its skeleton shows while
+  a new period loads.
+- app/ui/dashboard/revenue-period-filter.tsx: new 30 days / Quarter
+  / Year switch built from plain links, with no client JavaScript.
+- app/ui/dashboard/revenue-chart.tsx: shows the total received in
+  the period, fits 12, 13 or 30 bars with sparser labels when they
+  are narrow, shows an empty state when nothing was paid, and lists
+  full dates in the screen-reader table.
+- app/lib/utils.ts: generateYAxis picks round steps (1, 2 or 5 times
+  a power of ten) from amounts in cents, instead of fixed $1K steps.
+
+Category: documentation
+
+- README.md: version (0.8.0), New Features, seeding note and new
+  overview and clients page screenshots.
+- public/dashboard-page-revenue-refactor-light.png,
+  public/dashboard-page-revenue-refactor-dark.png,
+  public/clients-page-light.png: new screenshots.
+- docs/progress.md: revenue calculated from real data done.
+- package.json: version bumped to 0.8.0.
+
+
 v0.7.0: Due dates, overdue status and receivables aging | 2026-11-29 11:46
 
 Category: architecture

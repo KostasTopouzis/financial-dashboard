@@ -1,27 +1,29 @@
-# Ashby & Vale Financial Dashboard v0.7.0
+# Ashby & Vale Financial Dashboard v0.8.0
 
 The Ashby & Vale dashboard is a freelancer dashboard app that in its final version will allow users to create an account, log in and view their data in their own personal workspace. 
 
 ![Ashby & Vale Dashboard home page](/public/home-page-signup.png "Home Page")
 **Home Page**
 
-![Ashby & Vale Dashboard overview page](/public/dashboard-page-coloured-bar-light.png "Overview Page | Light Theme")
+![Ashby & Vale Dashboard overview page](/public/dashboard-page-revenue-refactor-light.png "Overview Page | Light Theme")
 **Overview Page | Light Theme**
 
-![Ashby & Vale Dashboard overview Page - dark Theme](/public/dashboard-page-coloured-bar-dark.png "Overview Page | Dark Theme")
+![Ashby & Vale Dashboard overview Page - dark Theme](/public/dashboard-page-revenue-refactor-dark.png "Overview Page | Dark Theme")
 **Overview Page | Dark Theme**
 
 ![Ashby & Vale Dashboard invoices page](/public/invoices-page-overdue-light.png "Invoices Page | Light Theme")
 **Invoices Page | Light Theme**
 
+![Ashby & Vale Dashboard clients page](/public/clients-page-light.png "Clients Page | Light Theme")
+**Clients Page | Light Theme**
+
 ## New Features
 
-v0.7.0 answers "who owes me money, and how late is it?":
+v0.8.0 makes the revenue chart tell the truth:
 
-- Every invoice now has a due date, 30 days after issue by default and editable on the invoice form.
-- Unpaid invoices past their due date are marked **Overdue** in the invoice list and on each client's page. The status is worked out from the date every time, so it never goes stale.
-- A new **Receivables aging** card on the overview splits unpaid money into not yet due, 1–30, 31–60 and 60+ days late, with a link to the overdue invoices.
-- A **Mark as paid** button on each unpaid invoice records when it was paid in one click.
+- The **Revenue** chart is now worked out from the invoices you have marked paid, counted on the day the money arrived. It always matches your invoices and the "Collected" card. Before, it showed twelve made-up monthly figures that never changed.
+- Switch the chart between the last **30 days** (by day), the last **quarter** (by week) and the last **year** (by month). The choice is kept in the page address, so it survives a reload and can be bookmarked or shared.
+- The chart shows the total received in the chosen period, and months, weeks or days with no payments show as zero instead of disappearing.
 
 ## Project History 
 
@@ -133,7 +135,7 @@ You will need Node.js 20.9 or later, [pnpm](https://pnpm.io/) and a [Supabase](h
    pnpm dev
    ```
 
-4. Fill the database with sample data by visiting [http://localhost:3000/seed](http://localhost:3000/seed) once. This creates the tables and the photo storage bucket, and adds sample users, customers, invoices and revenue. Visiting it again is safe: it also upgrades a database created by an earlier version.
+4. Fill the database with sample data by visiting [http://localhost:3000/seed](http://localhost:3000/seed) once. This creates the tables and the photo storage bucket, and adds sample users, customers and invoices. Revenue is calculated from the paid invoices, so it needs no data of its own. Visiting it again is safe: it also upgrades a database created by an earlier version (since v0.8.0 that includes removing the old `revenue` table).
 
 5. Open [http://localhost:3000](http://localhost:3000) and log in with one of the sample accounts. Each has its own workspace:
 

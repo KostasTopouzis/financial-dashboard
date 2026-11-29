@@ -1,6 +1,6 @@
 // Demo data loaded by the /seed route.
 //
-// Every customer, invoice and revenue row belongs to exactly one user
+// Every customer and invoice belongs to exactly one user
 // (its `user_id`). That ownership is what turns one shared dataset into a
 // separate workspace per account. Two demo users are seeded so you can
 // sign in as each of them and check that neither can see the other's data.
@@ -148,29 +148,6 @@ const invoices = [
   invoiceFor(6, 120000, 'paid', 150),
 ];
 
-const months = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-];
-
-const firstUserRevenue = [
-  2000, 1800, 2200, 2500, 2300, 3200, 3500, 3700, 2500, 2800, 3000, 4800,
-];
-const secondUserRevenue = [
-  900, 1200, 1500, 1100, 2600, 2100, 1900, 2400, 3100, 2700, 3300, 3900,
-];
-
-const revenue = [
-  ...months.map((month, i) => ({
-    user_id: firstUser.id,
-    month,
-    revenue: firstUserRevenue[i],
-  })),
-  ...months.map((month, i) => ({
-    user_id: secondUser.id,
-    month,
-    revenue: secondUserRevenue[i],
-  })),
-];
-
-export { users, customers, invoices, revenue, months };
+// There is no revenue data: the chart is worked out from the paid
+// invoices above, so it always matches them.
+export { users, customers, invoices };

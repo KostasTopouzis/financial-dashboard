@@ -1,6 +1,6 @@
 import bcrypt from 'bcrypt';
 import postgres from 'postgres';
-import { invoices, customers, revenue, users } from '../lib/placeholder-data';
+import { invoices, customers, users } from '../lib/placeholder-data';
 import { ensureCustomerImageBucket } from '../lib/customer-images';
 import { DEFAULT_PAYMENT_TERMS_DAYS } from '../lib/invoice-terms';
 
@@ -8,8 +8,8 @@ const sql = postgres(process.env.POSTGRES_URL!, { ssl: 'require' });
 
 type Tx = postgres.TransactionSql;
 
-// Databases seeded before workspaces existed have customers, invoices and
-// revenue rows with no owner. They are all handed to this account, which
+// Databases seeded before workspaces existed have customers and invoices
+// with no owner. They are all handed to this account, which
 // was the only user back then, so its dashboard looks exactly as before.
 const LEGACY_OWNER_ID = users[0].id;
 
@@ -256,41 +256,19 @@ async function seedInvoices(tx: Tx) {
 }
 
 async function seedRevenue(tx: Tx) {
-  // Each user has their own twelve months, so the key is (user_id, month).
-  await tx`
-    CREATE TABLE IF NOT EXISTS revenue (
-      user_id UUID NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-      month VARCHAR(4) NOT NULL,
-      revenue INT NOT NULL,
-      PRIMARY KEY (user_id, month)
-    );
-  `;
+  // Revenue is no longer stored. It used to be a table of twelve typed-in
+  // monthly figures that nothing kept up to date, so the chart disagreed
+  // with the invoices. It is now added up from paid invoices on every read
+  // (see fetchRevenue in data.ts). Existing database: remove the old table.
+  await tx`DROP TABLE IF EXISTS revenue`;
 
-  // Existing database: months used to be unique across the whole table.
+  // The chart sums paid invoices in a date range. A partial index on just
+  // the paid rows, ordered by payment date, serves that range directly.
   await tx`
-    ALTER TABLE revenue
-    ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES users (id) ON DELETE CASCADE
+    CREATE INDEX IF NOT EXISTS invoices_paid_at_idx
+    ON invoices (user_id, paid_at)
+    WHERE status = 'paid'
   `;
-  await tx`UPDATE revenue SET user_id = ${LEGACY_OWNER_ID} WHERE user_id IS NULL`;
-  await tx`ALTER TABLE revenue ALTER COLUMN user_id SET NOT NULL`;
-  await tx`ALTER TABLE revenue DROP CONSTRAINT IF EXISTS revenue_month_key`;
-  await tx`
-    DO $$ BEGIN
-      IF NOT EXISTS (
-        SELECT 1 FROM pg_constraint WHERE conname = 'revenue_pkey'
-      ) THEN
-        ALTER TABLE revenue ADD PRIMARY KEY (user_id, month);
-      END IF;
-    END $$;
-  `;
-
-  for (const rev of revenue) {
-    await tx`
-      INSERT INTO revenue (user_id, month, revenue)
-      VALUES (${rev.user_id}, ${rev.month}, ${rev.revenue})
-      ON CONFLICT (user_id, month) DO NOTHING;
-    `;
-  }
 }
 
 export async function GET() {

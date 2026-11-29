@@ -1,4 +1,4 @@
-import { Revenue } from './definitions';
+import { RevenuePoint } from './definitions';
 
 export const formatCurrency = (amount: number) => {
   return (amount / 100).toLocaleString('en-US', {
@@ -21,18 +21,32 @@ export const formatDateToLocal = (
   return formatter.format(date);
 };
 
-export const generateYAxis = (revenue: Revenue[]) => {
-  // Calculate what labels we need to display on the y-axis
-  // based on highest record and in 1000s
-  const yAxisLabels = [];
-  const highestRecord = Math.max(...revenue.map((month) => month.revenue));
-  const topLabel = Math.ceil(highestRecord / 1000) * 1000;
+const compactCurrency = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  notation: 'compact',
+  maximumFractionDigits: 1,
+});
 
-  for (let i = topLabel; i >= 0; i -= 1000) {
-    yAxisLabels.push(`$${i / 1000}K`);
+// Y-axis labels for the revenue chart. Amounts are in cents. The step is
+// a "round" number (1, 2 or 5 times a power of ten, in dollars) chosen so
+// the axis has about four steps, whether the busiest slice holds $40 or
+// $40,000. topLabel is in cents, so bar heights can be scaled against it.
+export const generateYAxis = (points: RevenuePoint[]) => {
+  const highestDollars = Math.max(0, ...points.map((p) => p.amount)) / 100;
+  const roughStep = Math.max(highestDollars / 4, 1);
+  const magnitude = 10 ** Math.floor(Math.log10(roughStep));
+  const step =
+    [1, 2, 5, 10].map((m) => m * magnitude).find((s) => s >= roughStep) ??
+    10 * magnitude;
+  const topDollars = Math.max(step, Math.ceil(highestDollars / step) * step);
+
+  const yAxisLabels = [];
+  for (let dollars = topDollars; dollars >= 0; dollars -= step) {
+    yAxisLabels.push(compactCurrency.format(dollars));
   }
 
-  return { yAxisLabels, topLabel };
+  return { yAxisLabels, topLabel: topDollars * 100 };
 };
 
 export const generatePagination = (currentPage: number, totalPages: number) => {

@@ -5,3 +5,4 @@
 5. Add Sign-up page and mechanism.
 6. Create favicon.
 7. Add invoice due dates, overdue status and aging view.
+8. Calculate revenue from paid invoices, with a date-range filter.

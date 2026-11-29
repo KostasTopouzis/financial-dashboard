@@ -11,12 +11,22 @@ import {
 } from '@/app/ui/skeletons';
 import PageHeader from '@/app/ui/page-header';
 import { Metadata } from 'next';
+import { parseRevenuePeriod } from '@/app/lib/revenue-periods';
 
 export const metadata: Metadata = {
     title: 'Overview',
 };
 
-export default async function Page() {
+export default async function Page(props: {
+    searchParams?: Promise<{
+        period?: string;
+    }>;
+}) {
+    // The URL is the source of truth for the revenue period, like the
+    // invoice search. Anything unknown falls back to the default.
+    const searchParams = await props.searchParams;
+    const period = parseRevenuePeriod(searchParams?.period);
+
     return (
         <main>
             <PageHeader
@@ -34,8 +44,9 @@ export default async function Page() {
                 <AgingCard />
             </Suspense>
             <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-4 lg:grid-cols-8">
-                <Suspense fallback={<RevenueChartSkeleton />}>
-                  <RevenueChart />
+                {/* The key shows the skeleton again while a new period loads. */}
+                <Suspense key={period} fallback={<RevenueChartSkeleton />}>
+                  <RevenueChart period={period} />
                 </Suspense>
                 <Suspense fallback={<LatestInvoicesSkeleton />}>
                   <LatestInvoices />

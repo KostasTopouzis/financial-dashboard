@@ -64,9 +64,12 @@ export type AgingBucket = {
   amount: number;
 };
 
-export type Revenue = {
-  month: string;
-  revenue: number;
+// Money received in one slice of the revenue chart (a day, week or month).
+// Worked out from paid invoices on every read, never stored, so it always
+// matches the invoices. bucket_start is 'YYYY-MM-DD'; amount is in cents.
+export type RevenuePoint = {
+  bucket_start: string;
+  amount: number;
 };
 
 export type LatestInvoice = {

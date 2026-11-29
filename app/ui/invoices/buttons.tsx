@@ -1,6 +1,11 @@
-import { PencilIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/outline';
+import {
+  CheckCircleIcon,
+  PencilIcon,
+  PlusIcon,
+  TrashIcon,
+} from '@heroicons/react/24/outline';
 import Link from 'next/link';
-import { deleteInvoice } from '@/app/lib/actions';
+import { deleteInvoice, markInvoicePaid } from '@/app/lib/actions';
 
 export function CreateInvoice() {
   return (
@@ -23,6 +28,24 @@ export function UpdateInvoice({ id }: { id: string }) {
       <span className="sr-only">Edit invoice</span>
       <PencilIcon className="w-4" aria-hidden="true" />
     </Link>
+  );
+}
+
+// Shown only on unpaid invoices. A plain form, so it works before the
+// page's JavaScript has loaded.
+export function MarkInvoicePaid({ id }: { id: string }) {
+  const markInvoicePaidWithId = markInvoicePaid.bind(null, id);
+  return (
+    <form action={markInvoicePaidWithId}>
+      <button
+        type="submit"
+        title="Mark as paid"
+        className={`${rowActionClass} hover:border-paid-fg/40 hover:bg-paid-bg hover:text-paid-fg`}
+      >
+        <span className="sr-only">Mark invoice as paid</span>
+        <CheckCircleIcon className="w-4" aria-hidden="true" />
+      </button>
+    </form>
   );
 }
 

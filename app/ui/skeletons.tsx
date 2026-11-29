@@ -27,6 +27,29 @@ export function CardsSkeleton() {
   );
 }
 
+export function AgingCardSkeleton() {
+  return (
+    <div
+      className={`${shimmer} relative mt-6 overflow-hidden rounded border border-line bg-surface p-5`}
+    >
+      <div className="flex items-baseline justify-between gap-4">
+        <div className="h-7 w-48 rounded-sm bg-line" />
+        <div className="hidden h-4 w-40 rounded-sm bg-line sm:block" />
+      </div>
+      <div className="mt-4 h-2.5 rounded-full bg-surface-sunken" />
+      <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-5 lg:grid-cols-4">
+        {Array.from({ length: 4 }, (_, i) => (
+          <div key={i} className="border-l-2 border-line pl-3">
+            <div className="h-4 w-24 rounded-sm bg-line" />
+            <div className="mt-2 h-7 w-28 rounded-sm bg-line" />
+            <div className="mt-1.5 h-4 w-16 rounded-sm bg-line" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function RevenueChartSkeleton() {
   return (
     <div className={`${shimmer} relative w-full overflow-hidden rounded border border-line bg-surface p-5 md:col-span-4`}>
@@ -93,6 +116,7 @@ export default function DashboardSkeleton() {
         <CardSkeleton />
         <CardSkeleton />
       </div>
+      <AgingCardSkeleton />
       <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-4 lg:grid-cols-8">
         <RevenueChartSkeleton />
         <LatestInvoicesSkeleton />
@@ -120,6 +144,10 @@ export function TableRowSkeleton() {
         <div className="h-6 w-16 rounded bg-line"></div>
       </td>
       {/* Date */}
+      <td className="whitespace-nowrap px-3 py-3">
+        <div className="h-6 w-16 rounded bg-line"></div>
+      </td>
+      {/* Due date */}
       <td className="whitespace-nowrap px-3 py-3">
         <div className="h-6 w-16 rounded bg-line"></div>
       </td>
@@ -210,6 +238,9 @@ export function InvoicesTableSkeleton() {
                 </th>
                 <th scope="col" className="px-3 py-5 font-medium">
                   Date
+                </th>
+                <th scope="col" className="px-3 py-5 font-medium">
+                  Due
                 </th>
                 <th scope="col" className="px-3 py-5 font-medium">
                   Status

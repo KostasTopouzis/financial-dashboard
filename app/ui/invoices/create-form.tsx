@@ -4,6 +4,7 @@ import { useActionState } from 'react';
 import { CustomerField } from '@/app/lib/definitions';
 import Link from 'next/link';
 import {
+  CalendarDaysIcon,
   CheckIcon,
   ClockIcon,
   CurrencyDollarIcon,
@@ -15,9 +16,15 @@ import { createInvoice, State } from '@/app/lib/actions';
 export default function Form({
   customers,
   defaultCustomerId,
+  today,
+  defaultDueDate,
 }: {
   customers: CustomerField[];
   defaultCustomerId?: string;
+  // Worked out on the server and passed in, so the server render and the
+  // browser agree on the dates (no hydration mismatch near midnight).
+  today: string;
+  defaultDueDate: string;
 }) {
   const initialState: State = { message: null, errors: {} };
   const [state, formAction] = useActionState(createInvoice, initialState);
@@ -82,6 +89,34 @@ export default function Form({
         <div id="amount-error" aria-live="polite" aria-atomic="true">
           {state.errors?.amount &&
             state.errors.amount.map((error: string) => (
+              <p className="mt-2 text-sm text-danger" key={error}>
+                {error}
+              </p>
+            ))}
+        </div>
+
+        {/* Due date */}
+        <div className="mb-4">
+          <label htmlFor="dueDate" className="mb-2 block text-sm font-semibold text-ink">
+            Due date
+          </label>
+          <div className="relative">
+            <input
+              id="dueDate"
+              name="dueDate"
+              type="date"
+              required
+              defaultValue={defaultDueDate}
+              min={today}
+              className="field-input peer font-figures tabular-nums"
+              aria-describedby="due-date-error"
+            />
+            <CalendarDaysIcon className="pointer-events-none absolute left-3 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-muted peer-focus:text-ink" aria-hidden="true" />
+          </div>
+        </div>
+        <div id="due-date-error" aria-live="polite" aria-atomic="true">
+          {state.errors?.dueDate &&
+            state.errors.dueDate.map((error: string) => (
               <p className="mt-2 text-sm text-danger" key={error}>
                 {error}
               </p>

@@ -4,6 +4,8 @@
 // (its `user_id`). That ownership is what turns one shared dataset into a
 // separate workspace per account. Two demo users are seeded so you can
 // sign in as each of them and check that neither can see the other's data.
+import { DEFAULT_PAYMENT_TERMS_DAYS, addDaysIso, todayIso } from './invoice-terms';
+
 const users = [
   {
     id: '410544b2-4001-4271-9855-fec4b6a6442a',
@@ -92,43 +94,58 @@ const customers = [
 
 // An invoice always belongs to the same user as its customer, so its
 // user_id is copied from the customer instead of being typed by hand.
+//
+// Dates are counted back from the day /seed runs, not fixed, so the demo
+// always has a realistic mix of unpaid invoices on the aging card: some
+// not yet due and some in each "days late" bucket. With the standard
+// 30-day terms, an unpaid invoice issued N days ago is N - 30 days late.
+// They age normally after that, like real invoices would.
+const PAID_AFTER_DAYS = 12;
+
 function invoiceFor(
   customerIndex: number,
   amount: number,
   status: 'pending' | 'paid',
-  date: string,
+  issuedDaysAgo: number,
 ) {
   const customer = customers[customerIndex];
+  const today = todayIso();
+  const date = addDaysIso(today, -issuedDaysAgo);
+  // Paid invoices were settled a little after they were issued, but
+  // never later than today.
+  const paidDate = addDaysIso(date, PAID_AFTER_DAYS);
   return {
     customer_id: customer.id,
     user_id: customer.user_id,
     amount,
     status,
     date,
+    due_date: addDaysIso(date, DEFAULT_PAYMENT_TERMS_DAYS),
+    paid_at: status === 'paid' ? (paidDate < today ? paidDate : today) : null,
   };
 }
 
 const invoices = [
-  // First user
-  invoiceFor(0, 15795, 'pending', '2022-12-06'),
-  invoiceFor(1, 20348, 'pending', '2022-11-14'),
-  invoiceFor(4, 3040, 'paid', '2022-10-29'),
-  invoiceFor(3, 44800, 'paid', '2023-09-10'),
-  invoiceFor(5, 34577, 'pending', '2023-08-05'),
-  invoiceFor(2, 54246, 'pending', '2023-07-16'),
-  invoiceFor(0, 666, 'pending', '2023-06-27'),
-  invoiceFor(3, 32545, 'paid', '2023-06-09'),
-  invoiceFor(4, 1250, 'paid', '2023-06-17'),
-  invoiceFor(5, 8546, 'paid', '2023-06-07'),
-  invoiceFor(1, 500, 'paid', '2023-08-19'),
-  invoiceFor(5, 8945, 'paid', '2023-06-03'),
-  invoiceFor(2, 1000, 'paid', '2022-06-05'),
+  // First user. Unpaid: two not yet due, then 15, 45 and 80 days late.
+  invoiceFor(0, 15795, 'pending', 10),
+  invoiceFor(0, 666, 'pending', 25),
+  invoiceFor(1, 20348, 'pending', 45),
+  invoiceFor(5, 34577, 'pending', 75),
+  invoiceFor(2, 54246, 'pending', 110),
+  invoiceFor(3, 44800, 'paid', 20),
+  invoiceFor(1, 500, 'paid', 60),
+  invoiceFor(4, 3040, 'paid', 95),
+  invoiceFor(3, 32545, 'paid', 130),
+  invoiceFor(4, 1250, 'paid', 170),
+  invoiceFor(5, 8546, 'paid', 210),
+  invoiceFor(5, 8945, 'paid', 260),
+  invoiceFor(2, 1000, 'paid', 320),
 
-  // Second user
-  invoiceFor(6, 120000, 'paid', '2023-05-12'),
-  invoiceFor(7, 48000, 'pending', '2023-07-02'),
-  invoiceFor(8, 7550, 'paid', '2023-08-21'),
-  invoiceFor(6, 99000, 'pending', '2023-09-04'),
+  // Second user. Unpaid: one not yet due, one 20 days late.
+  invoiceFor(6, 99000, 'pending', 18),
+  invoiceFor(7, 48000, 'pending', 50),
+  invoiceFor(8, 7550, 'paid', 40),
+  invoiceFor(6, 120000, 'paid', 150),
 ];
 
 const months = [

@@ -27,11 +27,20 @@ export type CustomerSummary = Customer & {
   last_invoice_date: string | null;
 };
 
+// What is stored in the database.
+export type InvoiceStatus = 'pending' | 'paid';
+
+// What the UI shows. 'overdue' is never stored: queries derive it from a
+// pending status and a due date in the past (see invoiceDisplayStatus in
+// data.ts), so it can't go stale as the days pass.
+export type InvoiceDisplayStatus = InvoiceStatus | 'overdue';
+
 export type CustomerInvoice = {
   id: string;
   amount: number;
   date: string;
-  status: 'pending' | 'paid';
+  due_date: string;
+  status: InvoiceDisplayStatus;
 };
 
 export type Invoice = {
@@ -39,9 +48,20 @@ export type Invoice = {
   customer_id: string;
   amount: number;
   date: string;
-  // In TypeScript, this is called a string union type.
-  // It means that the "status" property can only be one of the two strings: 'pending' or 'paid'.
-  status: 'pending' | 'paid';
+  due_date: string;
+  // Set when the invoice is marked paid; null while it is unpaid.
+  paid_at: string | null;
+  status: InvoiceStatus;
+};
+
+// Unpaid money grouped by how late it is, for the overview's aging card.
+// Amounts are in cents.
+export type AgingBucketKey = 'current' | '1-30' | '31-60' | '60+';
+
+export type AgingBucket = {
+  key: AgingBucketKey;
+  invoice_count: number;
+  amount: number;
 };
 
 export type Revenue = {
@@ -69,8 +89,9 @@ export type InvoicesTable = {
   email: string;
   image_url: string | null;
   date: string;
+  due_date: string;
   amount: number;
-  status: 'pending' | 'paid';
+  status: InvoiceDisplayStatus;
 };
 
 export type CustomersTableType = {
@@ -102,5 +123,7 @@ export type InvoiceForm = {
   id: string;
   customer_id: string;
   amount: number;
-  status: 'pending' | 'paid';
+  date: string;
+  due_date: string;
+  status: InvoiceStatus;
 };

@@ -8,6 +8,7 @@ import bcrypt from 'bcrypt';
 import { signIn } from '@/auth';
 import { AuthError } from 'next-auth';
 import { requireUser } from './dal';
+import { todayIso } from './invoice-terms';
 import {
   type CheckedImage,
   deleteCustomerImage,
@@ -172,6 +173,9 @@ const FormSchema = z.object({
       invalid_type_error: 'Please select an invoice status.',
     }),
     date: z.string(),
+    dueDate: z
+      .string({ invalid_type_error: 'Please choose a due date.' })
+      .date('Please choose a due date.'),
 });
 
 export type State = {
@@ -179,11 +183,19 @@ export type State = {
     customerId?: string[];
     amount?: string[];
     status?: string[];
+    dueDate?: string[];
   };
   message?: string | null;
 };
 
-const CreateInvoice = FormSchema.omit({ id: true, date: true });
+const DUE_BEFORE_ISSUE = 'The due date cannot be before the invoice date.';
+
+// A new invoice is issued today, so it can't fall due in the past.
+// ISO dates compare correctly as plain strings.
+const CreateInvoice = FormSchema.omit({ id: true, date: true }).refine(
+  (data) => data.dueDate >= todayIso(),
+  { message: DUE_BEFORE_ISSUE, path: ['dueDate'] },
+);
 
 export async function createInvoice(prevState: State, formData: FormData) {
     // Server Actions are public HTTP endpoints, so each one checks who is
@@ -195,6 +207,7 @@ export async function createInvoice(prevState: State, formData: FormData) {
         customerId: formData.get('customerId'),
         amount: formData.get('amount'),
         status: formData.get('status'),
+        dueDate: formData.get('dueDate'),
     });
 
     if(!validatedFields.success) {
@@ -204,16 +217,20 @@ export async function createInvoice(prevState: State, formData: FormData) {
       };
     }
 
-    const { customerId, amount, status } = validatedFields.data;
-    const amountInCents = amount * 100;
-    const date = new Date().toISOString().split('T')[0];
+    const { customerId, amount, status, dueDate } = validatedFields.data;
+    const amountInCents = Math.round(amount * 100);
+    const date = todayIso();
 
     try {
         // If customerId belongs to another user, the composite foreign key
         // (customer_id, user_id) makes the database reject this insert.
+        // An invoice created as already paid is recorded as paid now.
         await sql`
-            INSERT INTO invoices (customer_id, user_id, amount, status, date)
-            VALUES (${customerId}, ${userId}, ${amountInCents}, ${status}, ${date})
+            INSERT INTO invoices (customer_id, user_id, amount, status, date, due_date, paid_at)
+            VALUES (
+              ${customerId}, ${userId}, ${amountInCents}, ${status}, ${date}, ${dueDate},
+              ${status === 'paid' ? sql`now()` : null}
+            )
         `;
     } catch (error) {
         throw new Error('Database Error: Failed to Create Invoice.');
@@ -236,6 +253,7 @@ export async function updateInvoice(id: string, prevState: State, formData: Form
     customerId: formData.get('customerId'),
     amount: formData.get('amount'),
     status: formData.get('status'),
+    dueDate: formData.get('dueDate'),
   });
 
   if(!validatedFields.success) {
@@ -245,20 +263,39 @@ export async function updateInvoice(id: string, prevState: State, formData: Form
     };
   }
 
-  const { customerId, amount, status } = validatedFields.data;
+  const { customerId, amount, status, dueDate } = validatedFields.data;
  
-  const amountInCents = amount * 100;
+  const amountInCents = Math.round(amount * 100);
  
   let updated;
   try {
     // `AND user_id = ...` means an invoice id from another workspace
     // matches no rows, so nothing changes.
+    // paid_at follows the status: switching to paid records the moment
+    // (keeping the original one if it was already paid), and switching
+    // back to pending clears it.
     updated = await sql`
         UPDATE invoices
-        SET customer_id = ${customerId}, amount = ${amountInCents}, status = ${status}
+        SET
+          customer_id = ${customerId},
+          amount = ${amountInCents},
+          status = ${status},
+          due_date = ${dueDate},
+          paid_at = CASE
+            WHEN ${status} = 'paid' THEN COALESCE(paid_at, now())
+            ELSE NULL
+          END
         WHERE id = ${id} AND user_id = ${userId}
     `;
   } catch (error) {
+    // The issue date isn't on the form, so only the database can compare
+    // the new due date with it (invoices_due_after_issue_check).
+    if (isPgError(error, '23514', 'invoices_due_after_issue_check')) {
+      return {
+        errors: { dueDate: [DUE_BEFORE_ISSUE] },
+        message: 'Failed to Update Invoice.',
+      };
+    }
     throw new Error('Database Error: Failed to Update Invoice.');
   }
 
@@ -491,6 +528,26 @@ export async function deleteCustomer(
   await deleteCustomerImage(userId, deleted.image_url);
   revalidateCustomers();
   redirect('/dashboard/customers');
+}
+
+// One click from the invoice list. Only a pending invoice changes, so a
+// double click or a stale page can't overwrite the original paid_at.
+export async function markInvoicePaid(id: string) {
+  const { id: userId } = await requireUser();
+
+  try {
+    await sql`
+      UPDATE invoices
+      SET status = 'paid', paid_at = now()
+      WHERE id = ${id} AND user_id = ${userId} AND status = 'pending'
+    `;
+  } catch (error) {
+    console.error(error);
+    throw new Error('Database Error: Failed to Mark Invoice as Paid.');
+  }
+
+  // Moves the overview cards, the aging card and customer totals too.
+  revalidatePath('/dashboard', 'layout');
 }
 
 export async function deleteInvoice(id: string) {

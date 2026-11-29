@@ -2,6 +2,11 @@ import Form from '@/app/ui/invoices/create-form';
 import Breadcrumbs from '@/app/ui/invoices/breadcrumbs';
 import { fetchCustomers } from '@/app/lib/data';
 import { Metadata } from 'next';
+import {
+  DEFAULT_PAYMENT_TERMS_DAYS,
+  addDaysIso,
+  todayIso,
+} from '@/app/lib/invoice-terms';
 
 export const metadata: Metadata = {
     title: 'New invoice',
@@ -19,6 +24,7 @@ export default async function Page(props: {
   )
     ? searchParams?.customerId
     : undefined;
+  const today = todayIso();
 
   return (
     <main>
@@ -32,7 +38,12 @@ export default async function Page(props: {
           },
         ]}
       />
-      <Form customers={customers} defaultCustomerId={defaultCustomerId} />
+      <Form
+        customers={customers}
+        defaultCustomerId={defaultCustomerId}
+        today={today}
+        defaultDueDate={addDaysIso(today, DEFAULT_PAYMENT_TERMS_DAYS)}
+      />
     </main>
   );
 }

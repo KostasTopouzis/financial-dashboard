@@ -19,6 +19,8 @@ The Ashby & Vale dashboard is a freelancer dashboard app that in its final versi
 
 ## New Features
 
+v0.9.1 documents the URL contract for the upcoming filters, sorting and search on the invoices and clients pages (`docs/list-url-contract.md`).
+
 v0.9.0 gives the database a recorded history:
 
 - Every stage of the database schema, from the tutorial starter to today, is now a numbered SQL file in `db/migrations/`. Each stage can be rebuilt by replaying the files up to it, and new changes are added as new files.

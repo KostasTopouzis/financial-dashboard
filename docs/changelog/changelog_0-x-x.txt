@@ -1,5 +1,18 @@
 # The Ashby & Vale financial dashboard changelog
 
+v0.9.1: URL contract for the list page filters | 2026-12-07 12:12
+
+Category: documentation
+
+- docs/list-url-contract.md: new reference for the search, filter,
+  sort and page params of the invoices and clients list pages:
+  allowed values, defaults left out of the URL, fallback on invalid
+  values, and the allow-list rule that keeps URL text out of SQL.
+- docs/progress.md: marks the migration history as done and list
+  filters and display options as the next step.
+- README.md: version (0.9.1) and New Features.
+- package.json: version bumped to 0.9.1.
+
 v0.9.0: Database schema history as SQL migrations | 2026-11-29 13:50
 
 Category: architecture

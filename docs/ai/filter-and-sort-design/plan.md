@@ -166,3 +166,122 @@ The tokens they use (`line`, `line-strong`, `surface`, `surface-sunken`, `ink`, 
 - The components can't be seen until Steps 7–8 render them. Test them by hand then.
 - No commit (commits go through `/prepare-commit`).
 
+---
+
+# Step 6: bring Search and Pagination onto the same rules
+
+## Context
+Step 6 of `notes/UI-UX/Filters_and_Sorting/03_implementation_guide.md`, on `feat/list-filters`.
+Steps 4–5 added `useListParams` and `PendingMarker` (`app/ui/list/`). `Search` still builds its
+own URL (sets `page=1`, keeps `?` even when empty, scrolls to top) and pagination links give no
+pending signal. This step moves both onto the shared rules so every list control behaves the same
+and can dim the list. The dimming itself shows up once Steps 7–8 add the `group` wrapper.
+
+## Changes
+1. **`app/ui/search.tsx`**
+   - Drop `usePathname`/`useRouter`; use `const { setParams, isPending } = useListParams()`.
+   - `handleSearch(term: string)` → `setParams({ query: term.trim() || null })`. The hook drops
+     `page` (instead of setting `page=1`), returns the bare path when no params are left, uses
+     `replace` with `scroll: false`, and runs in a transition.
+   - Wrapper div gets `data-pending={isPending ? '' : undefined}`.
+   - Label, input (`defaultValue` from `useSearchParams`) and icon unchanged.
+2. **`app/ui/invoices/pagination.tsx`**
+   - Import `PendingMarker` and render it inside the `<Link>` of `PaginationNumber` and
+     `PaginationArrow`. `createPageURL` already keeps the other params; no change.
+
+Used by both list pages (`app/dashboard/invoices/page.tsx`, `app/dashboard/customers/page.tsx`);
+their props don't change.
+
+## Verification
+- `npx tsc --noEmit` and `npx eslint app/ui/search.tsx app/ui/invoices/pagination.tsx` pass.
+- `pnpm dev`: on `/dashboard/invoices?page=3&status=paid`, typing a search keeps `status`, drops
+  `page`, and doesn't scroll; clearing the box gives `/dashboard/invoices?status=paid` (or the bare
+  path). Pagination links still keep the other params. Clients search still works.
+- No commit (commits go through `/prepare-commit`).
+
+
+---
+
+# Step 7: wire up the invoices page
+
+## Context
+Step 7 of `notes/UI-UX/Filters_and_Sorting/03_implementation_guide.md`, on `feat/list-filters`.
+Steps 1–6 built the parsers, the data layer, `useListParams`, `PendingMarker`, the five toolbar
+components in `app/ui/list/` and moved Search/Pagination onto the shared rules. Nothing renders the
+toolbar yet. This step puts it on the invoices page: status and issued filters, the sort select,
+sortable headers, applied-filter chips with the count, and the list dimming while it loads.
+
+## Changes
+1. **`app/dashboard/invoices/page.tsx`**, as in the guide:
+   - Read `{ totalPages, totalCount }` from `fetchInvoicesPages(params)`.
+   - Build `applied: AppliedFilter[]` for non-default `status` / `issued`
+     (`Status: Paid`, `Issued: Last 30 days`), using `INVOICE_LIST_DEFAULTS` and the option labels.
+   - Wrapper becomes `group w-full`. Render `ListToolbar` (search = `Search`, action = `CreateInvoice`,
+     filters = `SegmentedFilter` status + `SelectFilter` issued, sort = `SelectFilter` sort), then
+     `AppliedFilters` (count, noun invoice/invoices), then the table inside
+     `<div className="transition-opacity group-has-[[data-pending]]:opacity-60">`.
+   - Suspense **without a key**: the old table stays on screen, dimmed, while the new one loads
+     (replaces Step 3's `key={JSON.stringify(params)}` and its comment).
+   - Description becomes "Every invoice you have issued." (order can now change).
+2. **`app/ui/invoices/table.tsx`**
+   - Props `{ params: InvoiceListParams; hasFilters: boolean }`.
+   - `sortProps = { sort: params.sort, sorts: Object.keys(INVOICE_SORTS), defaultSort: INVOICE_LIST_DEFAULTS.sort }`;
+     Client (`client`), Amount (`amount`, keeps `text-right`), Date (`date`), Due (`due`) become
+     `SortableHeader`s. Email, Status and Actions stay plain `<th>`s.
+   - Empty state: when `hasFilters`, title "No invoices match these filters." and a "Clear filters"
+     link (`replace`, `scroll={false}`) to `/dashboard/invoices`, keeping `query` if set: the search
+     box is uncontrolled, so dropping the query would leave stale text in it (same reason
+     `AppliedFilters` doesn't clear search). Otherwise the current messages stay.
+   - The phone list (`md:hidden`) has no headers; it uses the sort select only.
+
+## Verification
+- `npx tsc --noEmit` and `npx eslint app/dashboard/invoices app/ui/invoices` pass.
+- `pnpm dev`, `/dashboard/invoices`: change status, issued and sort; click headers (Amount toggles
+  desc/asc, select and headers stay in sync); chips show and remove filters; "Clear filters" appears
+  with 2+ filters; the count matches pagination; the list dims while loading; default choices leave a
+  clean URL; changing a filter on page 3 returns to page 1; a filter with no results shows the new
+  empty state.
+- No commit (commits go through `/prepare-commit`).
+
+---
+
+# Step 8: wire up the clients page
+
+## Context
+Step 8 of `notes/UI-UX/Filters_and_Sorting/03_implementation_guide.md`, on `feat/list-filters`.
+Step 7 put the shared toolbar on the invoices page. This step does the same for clients: the balance
+filter, the sort select, sortable headers, the applied-filter chip with the count, and dimming.
+
+**Deviation from the guide (agreed):** the guide fetches the rows in `page.tsx` and moves the skeleton
+to a `loading.tsx`. A `customers/loading.tsx` would also cover `/customers/[id]`, `/create` and `/edit`,
+showing the list skeleton there. Instead, a small async component inside `Suspense` fetches the rows
+once and renders the count, chip and table. Still one query, the toolbar renders at once, and no new
+route files.
+
+## Changes
+1. **`app/dashboard/customers/page.tsx`**
+   - Wrapper `group w-full`; `ListToolbar` with search = `Search`, action = `CreateCustomer`,
+     filters = `SegmentedFilter` balance (`CUSTOMER_BALANCE_FILTERS`), sort = `SelectFilter` sort
+     (`CUSTOMER_SORTS`), defaults from `CUSTOMER_LIST_DEFAULTS`.
+   - `applied`: `[]` or `[{ param: 'balance', label: 'Balance: <label>' }]`.
+   - `<Suspense fallback={<><div className="mt-4 min-h-7" /><CustomersTableSkeleton /></>}>` (spacer
+     matches the chips row, so nothing jumps), no key, around a local async `CustomersResults({ params, applied })`:
+     `fetchFilteredCustomers(params)`, then `AppliedFilters` (count = `customers.length`, noun
+     client/clients) and the table inside `<div className="transition-opacity group-has-[[data-pending]]:opacity-60">`.
+   - Drop the old `key={JSON.stringify(params)}` and its comment.
+2. **`app/ui/customers/table.tsx`**: becomes a plain (non-async) component
+   - Props `{ customers: FormattedCustomersTable[]; params: CustomerListParams; hasFilters: boolean }`; no fetch.
+   - `SortableHeader` for Client (`name`), Invoices (`invoices`), Outstanding (`outstanding`),
+     Paid (`paid`), keeping each column's classes (`text-right`, Paid's `pl-3 pr-6`). Email stays plain.
+     `sortProps` from `CUSTOMER_SORTS` / `CUSTOMER_LIST_DEFAULTS`, as on invoices.
+   - Empty state like invoices: with `hasFilters`, "No clients match these filters." and a "Clear filters"
+     link to `/dashboard/customers`, keeping `query`. Otherwise the current messages.
+
+## Verification
+- `npx tsc --noEmit` and `npx eslint app/dashboard/customers app/ui/customers` pass.
+- `pnpm dev`, `/dashboard/customers`: each balance option filters correctly (Settled excludes clients
+  with no invoices); sorts work, "Recently invoiced" puts never-invoiced clients last; header clicks
+  and the select stay in sync (Name toggles, the others have one direction); chip and count update;
+  the list dims while loading; defaults leave a clean URL; search + filter combine (AND).
+  `/dashboard/customers/[id]`, `/create` don't show the list skeleton.
+- No commit (commits go through `/prepare-commit`).

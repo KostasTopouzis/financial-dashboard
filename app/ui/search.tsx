@@ -1,28 +1,22 @@
 'use client';
 
 import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
-import { useSearchParams, usePathname, useRouter } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { useDebouncedCallback } from 'use-debounce';
+import { useListParams } from '@/app/ui/list/use-list-params';
 
 export default function Search({ placeholder }: { placeholder: string }) {
   const searchParams = useSearchParams();
-  const pathname = usePathname();
-  const { replace } = useRouter();
+  // Same URL rules as the filters: keeps the other params, drops `page`,
+  // and raises data-pending so the list dims while the results load.
+  const { setParams, isPending } = useListParams();
 
-  const handleSearch = useDebouncedCallback((term) => {
-    const params = new URLSearchParams(searchParams);
-    params.set('page', '1');
-    
-    if(term) {
-      params.set('query', term);
-    } else {
-      params.delete('query');
-    }
-    replace(`${pathname}?${params.toString()}`);
+  const handleSearch = useDebouncedCallback((term: string) => {
+    setParams({ query: term.trim() || null });
   }, 300);
 
   return (
-    <div className="relative flex flex-1 flex-shrink-0">
+    <div className="relative flex flex-1 flex-shrink-0" data-pending={isPending ? '' : undefined}>
       <label htmlFor="search" className="sr-only">
         Search
       </label>

@@ -1,5 +1,33 @@
 # The Ashby & Vale financial dashboard changelog
 
+v0.9.5: Filter and sort controls on the list pages | 2026-12-10 12:07
+
+Category: frontend
+
+- app/dashboard/invoices/page.tsx: new toolbar with search, status
+  and issued-date filters, a sort dropdown and the result count with
+  removable filter chips. The Suspense key is gone, so a param
+  change keeps the old table on screen, dimmed, until the new one
+  is ready. The description no longer says "newest first".
+- app/dashboard/customers/page.tsx: same toolbar with a balance
+  filter and sort dropdown. A new CustomersResults component
+  fetches the clients once for both the count and the table.
+- app/ui/invoices/table.tsx, app/ui/customers/table.tsx: sortable
+  column headers, and an empty state for active filters with a
+  "Clear filters" link that keeps the search text. The clients
+  table now takes its rows as a prop.
+- app/ui/search.tsx: writes the URL through useListParams, so it
+  keeps the other params, drops page, doesn't scroll and dims the
+  list while results load.
+- app/ui/invoices/pagination.tsx: page links render PendingMarker,
+  so paging dims the list too.
+
+Category: documentation
+
+- docs/ai/filter-and-sort-design/plan.md: plans for steps 6 to 8.
+- README.md: version (0.9.5) and New Features.
+- package.json: version bumped to 0.9.5.
+
 v0.9.4: Shared toolbar components for the list pages | 2026-12-10 09:49
 
 Category: frontend

@@ -1,4 +1,5 @@
 import { createSql } from '@/db/client';
+import type postgres from 'postgres';
 import { cache } from 'react';
 import {
   AgingBucket,
@@ -13,10 +14,22 @@ import {
   RevenuePoint,
 } from './definitions';
 import { REVENUE_PERIODS, RevenuePeriod } from './revenue-periods';
+import type {
+  InvoiceIssuedFilter,
+  InvoiceListParams,
+  InvoiceSort,
+} from './invoice-list';
+import type {
+  CustomerBalanceFilter,
+  CustomerListParams,
+  CustomerSort,
+} from './customer-list';
 import { formatCurrency } from './utils';
 import { requireUser } from './dal';
 
 const sql = createSql();
+
+type Fragment = postgres.Fragment;
 
 // Every function below starts with requireUser() and filters by its id.
 // Reading the session uses cookies, which also makes Next.js render these
@@ -194,19 +207,84 @@ export async function fetchAgingSummary(): Promise<AgingBucket[]> {
   }
 }
 
-const ITEMS_PER_PAGE = 6;
-export async function fetchFilteredInvoices(
-  query: string,
-  currentPage: number,
-) {
-  const { id: userId } = await requireUser();
-  const offset = (currentPage - 1) * ITEMS_PER_PAGE;
+// The SQL behind each option in invoice-list.ts. The URL can only choose a
+// key; parseInvoiceListParams has already checked it, and every key maps to
+// a fragment written here, so no URL text ever becomes SQL.
+// Functions, not constants, so each query gets its own fragment (like
+// invoiceDisplayStatus).
+const INVOICE_ISSUED_SQL: Record<
+  Exclude<InvoiceIssuedFilter, 'any'>,
+  () => Fragment
+> = {
+  '30d': () => sql`invoices.date >= CURRENT_DATE - 30`,
+  '90d': () => sql`invoices.date >= CURRENT_DATE - 90`,
+  ytd: () => sql`invoices.date >= date_trunc('year', CURRENT_DATE)::date`,
+  'last-year': () => sql`
+    invoices.date >= (date_trunc('year', CURRENT_DATE) - INTERVAL '1 year')::date
+    AND invoices.date < date_trunc('year', CURRENT_DATE)::date
+  `,
+};
 
-  try {
+// Every order ends with invoices.id. Without a unique last column, rows
+// with equal values (same amount, same date) can swap places between
+// queries, and OFFSET pagination then repeats some rows and skips others.
+const INVOICE_ORDER_BY: Record<InvoiceSort, () => Fragment> = {
+  'date-desc': () => sql`invoices.date DESC, invoices.id`,
+  'date-asc': () => sql`invoices.date ASC, invoices.id`,
+  'due-asc': () => sql`invoices.due_date ASC, invoices.id`,
+  'due-desc': () => sql`invoices.due_date DESC, invoices.id`,
+  'amount-desc': () => sql`invoices.amount DESC, invoices.id`,
+  'amount-asc': () => sql`invoices.amount ASC, invoices.id`,
+  'client-asc': () => sql`customers.name ASC, invoices.id`,
+  'client-desc': () => sql`customers.name DESC, invoices.id`,
+};
+
+// One WHERE clause for both the rows and the page count, so the
+// pagination can never disagree with the table.
+//
+// It starts with the ownership check. That also keeps the list non-empty,
+// which matters: reduce() without a start value needs at least one item,
+// and postgres.js only treats an array as fragments when its first item is
+// one (an empty array would be sent as a value parameter).
+function invoiceListWhere(userId: string, p: InvoiceListParams) {
+  const conditions = [sql`invoices.user_id = ${userId}`];
+
+  if (p.query) {
+    const like = `%${p.query}%`;
     // The parentheses around the search terms matter: AND binds tighter
     // than OR, so without them any row matching a later OR would slip
     // past the user filter.
-    const invoices = await sql<InvoicesTable[]>`
+    conditions.push(sql`(
+      customers.name ILIKE ${like} OR
+      customers.email ILIKE ${like} OR
+      invoices.amount::text ILIKE ${like} OR
+      invoices.date::text ILIKE ${like} OR
+      invoices.due_date::text ILIKE ${like} OR
+      ${invoiceDisplayStatus()} ILIKE ${like}
+    )`);
+  }
+  if (p.status !== 'all') {
+    conditions.push(sql`${invoiceDisplayStatus()} = ${p.status}`);
+  }
+  if (p.issued !== 'any') {
+    conditions.push(INVOICE_ISSUED_SQL[p.issued]());
+  }
+
+  return conditions.reduce(
+    (where, condition) => sql`${where} AND ${condition}`,
+  );
+}
+
+const ITEMS_PER_PAGE = 6;
+
+export async function fetchFilteredInvoices(params: InvoiceListParams) {
+  const { id: userId } = await requireUser();
+  const offset = (params.page - 1) * ITEMS_PER_PAGE;
+
+  try {
+    // `return await`, not `return`: a plain return would hand back the
+    // promise before it rejects, and the catch below would never run.
+    return await sql<InvoicesTable[]>`
       SELECT
         invoices.id,
         invoices.amount,
@@ -218,45 +296,27 @@ export async function fetchFilteredInvoices(
         customers.image_url
       FROM invoices
       JOIN customers ON invoices.customer_id = customers.id
-      WHERE
-        invoices.user_id = ${userId} AND (
-          customers.name ILIKE ${`%${query}%`} OR
-          customers.email ILIKE ${`%${query}%`} OR
-          invoices.amount::text ILIKE ${`%${query}%`} OR
-          invoices.date::text ILIKE ${`%${query}%`} OR
-          invoices.due_date::text ILIKE ${`%${query}%`} OR
-          ${invoiceDisplayStatus()} ILIKE ${`%${query}%`}
-        )
-      ORDER BY invoices.date DESC
+      WHERE ${invoiceListWhere(userId, params)}
+      ORDER BY ${INVOICE_ORDER_BY[params.sort]()}
       LIMIT ${ITEMS_PER_PAGE} OFFSET ${offset}
     `;
-
-    return invoices;
   } catch (error) {
     console.error('Database Error:', error);
     throw new Error('Failed to fetch invoices.');
   }
 }
 
-export async function fetchInvoicesPages(query: string) {
+// Returns the total too, for the "12 invoices" count next to the filters.
+export async function fetchInvoicesPages(params: InvoiceListParams) {
   const { id: userId } = await requireUser();
   try {
-    const data = await sql`SELECT COUNT(*)
-    FROM invoices
-    JOIN customers ON invoices.customer_id = customers.id
-    WHERE
-      invoices.user_id = ${userId} AND (
-        customers.name ILIKE ${`%${query}%`} OR
-        customers.email ILIKE ${`%${query}%`} OR
-        invoices.amount::text ILIKE ${`%${query}%`} OR
-        invoices.date::text ILIKE ${`%${query}%`} OR
-        invoices.due_date::text ILIKE ${`%${query}%`} OR
-        ${invoiceDisplayStatus()} ILIKE ${`%${query}%`}
-      )
-  `;
-
-    const totalPages = Math.ceil(Number(data[0].count) / ITEMS_PER_PAGE);
-    return totalPages;
+    const [{ count }] = await sql<{ count: number }[]>`
+      SELECT COUNT(*)::int AS count
+      FROM invoices
+      JOIN customers ON invoices.customer_id = customers.id
+      WHERE ${invoiceListWhere(userId, params)}
+    `;
+    return { totalCount: count, totalPages: Math.ceil(count / ITEMS_PER_PAGE) };
   } catch (error) {
     console.error('Database Error:', error);
     throw new Error('Failed to fetch total number of invoices.');
@@ -314,38 +374,76 @@ export async function fetchCustomers() {
   }
 }
 
-export async function fetchFilteredCustomers(query: string) {
-  const { id: userId } = await requireUser();
-  try {
-    const data = await sql<CustomersTableType[]>`
-		SELECT
-		  customers.id,
-		  customers.name,
-		  customers.email,
-		  customers.image_url,
-		  COUNT(invoices.id) AS total_invoices,
-		  SUM(CASE WHEN invoices.status = 'pending' THEN invoices.amount ELSE 0 END) AS total_pending,
-		  SUM(CASE WHEN invoices.status = 'paid' THEN invoices.amount ELSE 0 END) AS total_paid
-		FROM customers
-		LEFT JOIN invoices ON customers.id = invoices.customer_id
-		WHERE
-		  customers.user_id = ${userId} AND (
-		    customers.name ILIKE ${`%${query}%`} OR
-		    customers.email ILIKE ${`%${query}%`}
-		  )
-		GROUP BY customers.id, customers.name, customers.email, customers.image_url
-		ORDER BY customers.name ASC
-	  `;
+// The SQL behind each option in customer-list.ts (same rule as the invoice
+// tables above). These run on the `summary` CTE, so they use its column
+// names.
+const CUSTOMER_BALANCE_SQL: Record<
+  Exclude<CustomerBalanceFilter, 'all'>,
+  () => Fragment
+> = {
+  owing: () => sql`total_pending > 0`,
+  overdue: () => sql`overdue_invoices > 0`,
+  settled: () => sql`total_invoices > 0 AND total_pending = 0`,
+  none: () => sql`total_invoices = 0`,
+};
 
-    const customers = data.map((customer) => ({
+// Each order ends with id, so equal values keep a stable order.
+// NULLS LAST: Postgres sorts NULL as the largest value, so DESC would put
+// clients who were never invoiced at the top of "Recently invoiced".
+const CUSTOMER_ORDER_BY: Record<CustomerSort, () => Fragment> = {
+  'name-asc': () => sql`name ASC, id`,
+  'name-desc': () => sql`name DESC, id`,
+  'outstanding-desc': () => sql`total_pending DESC, name, id`,
+  'paid-desc': () => sql`total_paid DESC, name, id`,
+  'invoices-desc': () => sql`total_invoices DESC, name, id`,
+  'last-desc': () => sql`last_invoice_date DESC NULLS LAST, name, id`,
+};
+
+export async function fetchFilteredCustomers(params: CustomerListParams) {
+  const { id: userId } = await requireUser();
+  const like = `%${params.query}%`;
+  try {
+    // A balance filter is a condition on totals, which WHERE can't see (it
+    // runs before GROUP BY). So the totals are computed once in a CTE, and
+    // the result is filtered and sorted like a plain table.
+    // ::int on the totals: COUNT and SUM return bigint, which the driver
+    // hands back as a string. Amounts are cents, so int is plenty.
+    // overdue_invoices and last_invoice_date only serve the filter and sort,
+    // so the final SELECT leaves them out.
+    const data = await sql<CustomersTableType[]>`
+      WITH summary AS (
+        SELECT
+          customers.id,
+          customers.name,
+          customers.email,
+          customers.image_url,
+          COUNT(invoices.id)::int AS total_invoices,
+          COALESCE(SUM(invoices.amount) FILTER (WHERE invoices.status = 'pending'), 0)::int AS total_pending,
+          COALESCE(SUM(invoices.amount) FILTER (WHERE invoices.status = 'paid'), 0)::int AS total_paid,
+          COUNT(invoices.id) FILTER (
+            WHERE invoices.status = 'pending' AND invoices.due_date < CURRENT_DATE
+          )::int AS overdue_invoices,
+          MAX(invoices.date) AS last_invoice_date
+        FROM customers
+        LEFT JOIN invoices ON invoices.customer_id = customers.id
+        WHERE
+          customers.user_id = ${userId} AND (
+            customers.name ILIKE ${like} OR
+            customers.email ILIKE ${like}
+          )
+        GROUP BY customers.id
+      )
+      SELECT id, name, email, image_url, total_invoices, total_pending, total_paid
+      FROM summary
+      ${params.balance === 'all' ? sql`` : sql`WHERE ${CUSTOMER_BALANCE_SQL[params.balance]()}`}
+      ORDER BY ${CUSTOMER_ORDER_BY[params.sort]()}
+    `;
+
+    return data.map((customer) => ({
       ...customer,
-      // COUNT() is a bigint, which the driver returns as a string.
-      total_invoices: Number(customer.total_invoices),
       total_pending: formatCurrency(customer.total_pending),
       total_paid: formatCurrency(customer.total_paid),
     }));
-
-    return customers;
   } catch (err) {
     console.error('Database Error:', err);
     throw new Error('Failed to fetch customer table.');

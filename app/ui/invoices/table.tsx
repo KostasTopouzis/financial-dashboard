@@ -8,15 +8,15 @@ import {
 import InvoiceStatus from '@/app/ui/invoices/status';
 import { formatDateToLocal, formatCurrency } from '@/app/lib/utils';
 import { fetchFilteredInvoices } from '@/app/lib/data';
+import type { InvoiceListParams } from '@/app/lib/invoice-list';
 
 export default async function InvoicesTable({
-  query,
-  currentPage,
+  params,
 }: {
-  query: string;
-  currentPage: number;
+  params: InvoiceListParams;
 }) {
-  const invoices = await fetchFilteredInvoices(query, currentPage);
+  const { query } = params;
+  const invoices = await fetchFilteredInvoices(params);
 
   if (!invoices || invoices.length === 0) {
     return (

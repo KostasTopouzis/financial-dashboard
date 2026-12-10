@@ -2,9 +2,15 @@ import Link from 'next/link';
 import { ChevronRightIcon } from '@heroicons/react/24/outline';
 import { fetchFilteredCustomers } from '@/app/lib/data';
 import CustomerAvatar from '@/app/ui/customers/avatar';
+import type { CustomerListParams } from '@/app/lib/customer-list';
 
-export default async function CustomersTable({ query }: { query: string }) {
-  const customers = await fetchFilteredCustomers(query);
+export default async function CustomersTable({
+  params,
+}: {
+  params: CustomerListParams;
+}) {
+  const { query } = params;
+  const customers = await fetchFilteredCustomers(params);
 
   if (customers.length === 0) {
     return (

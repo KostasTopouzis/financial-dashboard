@@ -59,3 +59,42 @@ Nothing imports these yet, so the app's behaviour doesn't change.
   `parseCustomerListParams({ balance: 'owing', sort: 'last-desc', query: ' ann ' })` →
   `{ query: 'ann', balance: 'owing', sort: 'last-desc' }`.
 - No commit (commits go through `/prepare-commit`).
+
+---
+
+# Step 3: the data layer
+
+## Context
+Step 3 of `notes/UI-UX/Filters_and_Sorting/03_implementation_guide.md`, on `feat/list-filters`.
+The list queries in `app/lib/data.ts` take the typed params from Step 2 and turn each allow-listed
+key into a SQL fragment written in code. URL text only ever reaches SQL as a parameter.
+
+## Changes
+1. **`app/lib/data.ts`, invoices**
+   - Import `type postgres`, the invoice and customer param types; `type Fragment = postgres.Fragment`.
+   - `INVOICE_ISSUED_SQL` (30d, 90d, ytd, last-year) and `INVOICE_ORDER_BY` (8 sorts, each ending
+     in `invoices.id` so OFFSET pagination is stable). Functions, so each query gets a fresh fragment.
+   - `invoiceListWhere(userId, params)`: ownership check first, then search (keeps the
+     "AND binds tighter than OR" comment), status, issued; joined with `AND`.
+   - `fetchFilteredInvoices(params)` and `fetchInvoicesPages(params)` use the shared WHERE.
+     `fetchInvoicesPages` now returns `{ totalCount, totalPages }`. `return await` inside `try`.
+2. **`app/lib/data.ts`, clients**
+   - `CUSTOMER_BALANCE_SQL` and `CUSTOMER_ORDER_BY` (`last-desc` uses `NULLS LAST`).
+   - `fetchFilteredCustomers(params)`: totals computed once in a `summary` CTE (`::int` casts),
+     then the balance filter and sort run on the CTE.
+   - Deviation from the guide: select the table's columns by name instead of `SELECT *`, so the
+     result matches `CustomersTableType` exactly (the CTE's helper columns `overdue_invoices` and
+     `last_invoice_date` aren't sent to the page).
+3. **Keep the app working (minimal caller changes; Steps 7–8 rewire the pages fully)**
+   - `app/dashboard/invoices/page.tsx`: `parseInvoiceListParams(searchParams)`, read
+     `totalPages` from the new return value, pass `params` to `Table`; Suspense key covers all params.
+   - `app/ui/invoices/table.tsx`: take `params: InvoiceListParams`, call `fetchFilteredInvoices(params)`.
+   - `app/dashboard/customers/page.tsx` + `app/ui/customers/table.tsx`: parse with
+     `parseCustomerListParams` and pass `params` through.
+
+## Verification
+- `npx tsc --noEmit` and lint pass.
+- In the browser (`pnpm dev`), the lists look as before with no params. Then by hand:
+  `/dashboard/invoices?status=overdue&sort=amount-desc`, `?issued=last-year`, `?sort=client-asc&page=2`;
+  `/dashboard/customers?balance=owing&sort=last-desc`, `?balance=none`. Pagination counts match.
+- No commit (commits go through `/prepare-commit`).

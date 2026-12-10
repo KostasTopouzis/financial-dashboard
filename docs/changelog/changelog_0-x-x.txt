@@ -1,5 +1,35 @@
 # The Ashby & Vale financial dashboard changelog
 
+v0.9.3: Filter and sort SQL for the list pages | 2026-12-10 09:37
+
+Category: architecture
+
+- app/lib/data.ts: the invoice and client list queries take the
+  typed params from invoice-list.ts and customer-list.ts. Each
+  allowed filter and sort key maps to a SQL fragment written in
+  code, so URL text only reaches SQL as a parameter.
+  - Invoices: status and issued-date filters, eight sort orders and
+    one shared WHERE clause for the rows and the page count. Every
+    order ends with invoices.id, so OFFSET pagination stays stable.
+    fetchInvoicesPages now returns { totalCount, totalPages }.
+  - Clients: totals computed once in a CTE, then filtered by balance
+    (owing, overdue, settled, no invoices) and sorted on them.
+    Totals are cast to int, so the driver no longer returns them as
+    strings. "Recently invoiced" puts never-invoiced clients last.
+- app/dashboard/invoices/page.tsx, app/dashboard/customers/page.tsx:
+  parse the URL with parseInvoiceListParams and
+  parseCustomerListParams, and reset the Suspense fallback when any
+  param changes.
+- app/ui/invoices/table.tsx, app/ui/customers/table.tsx: take the
+  parsed params instead of separate query and page props.
+
+Category: documentation
+
+- docs/ai/filter-and-sort-design/plan.md: plan for step 3, the data
+  layer.
+- README.md: version (0.9.3) and New Features.
+- package.json: version bumped to 0.9.3.
+
 v0.9.2: URL param parsers for the list pages | 2026-12-10 09:19
 
 Category: architecture

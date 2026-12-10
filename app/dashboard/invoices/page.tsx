@@ -6,6 +6,8 @@ import { InvoicesTableSkeleton } from '@/app/ui/skeletons';
 import PageHeader from '@/app/ui/page-header';
 import { Suspense } from 'react';
 import { fetchInvoicesPages } from '@/app/lib/data';
+import type { SearchParams } from '@/app/lib/list-params';
+import { parseInvoiceListParams } from '@/app/lib/invoice-list';
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
@@ -13,15 +15,10 @@ export const metadata: Metadata = {
 };
 
 export default async function Page(props: {
-    searchParams?: Promise<{
-        query?: string;
-        page?: string;
-    }>;
+    searchParams: Promise<SearchParams>;
 }) {
-    const searchParams = await props.searchParams;
-    const query = searchParams?.query || '';
-    const currentPage = Number(searchParams?.page) || 1;
-    const totalPages = await fetchInvoicesPages(query);
+    const params = parseInvoiceListParams(await props.searchParams);
+    const { totalPages } = await fetchInvoicesPages(params);
 
     return (
         <div className="w-full">
@@ -34,8 +31,9 @@ export default async function Page(props: {
                 <Search placeholder="Search invoices…" />
                 <CreateInvoice />
             </div>
-            <Suspense key={query + currentPage} fallback={<InvoicesTableSkeleton />}>
-                <Table query={query} currentPage={currentPage} />
+            {/* The key covers every param, so any change shows the skeleton. */}
+            <Suspense key={JSON.stringify(params)} fallback={<InvoicesTableSkeleton />}>
+                <Table params={params} />
             </Suspense>
             <div className="mt-6 flex w-full justify-center">
                 <Pagination totalPages={totalPages} />

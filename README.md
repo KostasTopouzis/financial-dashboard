@@ -19,7 +19,9 @@ The Ashby & Vale dashboard is a freelancer dashboard app that in its final versi
 
 ## New Features
 
-v0.9.1 documents the URL contract for the upcoming filters, sorting and search on the invoices and clients pages (`docs/list-url-contract.md`).
+v0.9.2 adds the groundwork for filters, sorting and search on the invoices and clients pages. The app can now read these settings from the page URL and safely ignore values it doesn't recognize. The controls themselves come in a later version.
+
+v0.9.1 documents the URL contract for the upcoming filters, sorting and search on the invoices and clients pages (`docs/ai/filter-and-sort-design/list-url-contract.md`).
 
 v0.9.0 gives the database a recorded history:
 

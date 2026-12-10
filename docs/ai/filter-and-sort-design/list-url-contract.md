@@ -34,7 +34,7 @@ URL. This table is the "API" between the toolbar controls (which write the URL) 
 ## Where it's enforced
 
 The parsers follow the allow-list pattern of `parseRevenuePeriod` in
-[app/lib/revenue-periods.ts](../app/lib/revenue-periods.ts):
+[app/lib/revenue-periods.ts](../../../app/lib/revenue-periods.ts):
 
 - `app/lib/list-params.ts`: generic helpers (`parseOption`, `parsePage`, `parseQuery`,
   `splitSort`).
@@ -42,4 +42,4 @@ The parsers follow the allow-list pattern of `parseRevenuePeriod` in
 - `app/lib/customer-list.ts`: client options, defaults and `parseCustomerListParams`.
 
 Background and step-by-step plan:
-[notes/UI-UX/Filters_and_Sorting/03_implementation_guide.md](../notes/UI-UX/Filters_and_Sorting/03_implementation_guide.md).
+[notes/UI-UX/Filters_and_Sorting/03_implementation_guide.md](../../../notes/UI-UX/Filters_and_Sorting/03_implementation_guide.md).

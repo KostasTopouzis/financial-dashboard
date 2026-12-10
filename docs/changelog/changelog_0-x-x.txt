@@ -1,5 +1,35 @@
 # The Ashby & Vale financial dashboard changelog
 
+v0.9.4: Shared toolbar components for the list pages | 2026-12-10 09:49
+
+Category: frontend
+
+- app/ui/list/use-list-params.ts: new useListParams hook that holds
+  the URL-writing rules for every list control. It keeps other
+  params, drops page, removes params set to their default, uses
+  replace() and runs in a transition so controls can show a pending
+  state.
+- app/ui/list/pending-marker.tsx: new marker that adds a
+  [data-pending] element while its link's navigation runs, so links
+  dim the list the same way the dropdowns do.
+- app/ui/list/list-toolbar.tsx: new layout with search and the main
+  action on top, filters and sort below.
+- app/ui/list/segmented-filter.tsx: new segmented button filter in
+  the style of the revenue period filter, with optimistic selection.
+- app/ui/list/select-filter.tsx: new dropdown for a filter or the
+  sort order, with optimistic selection.
+- app/ui/list/sortable-header.tsx: new table header that sorts by
+  its column and flips the direction on a second click, with
+  aria-sort on the active column.
+- app/ui/list/applied-filters.tsx: new result count, removable chips
+  for active filters and a "Clear filters" link.
+
+Category: documentation
+
+- docs/ai/filter-and-sort-design/plan.md: plans for steps 4 and 5.
+- README.md: version (0.9.4) and New Features.
+- package.json: version bumped to 0.9.4.
+
 v0.9.3: Filter and sort SQL for the list pages | 2026-12-10 09:37
 
 Category: architecture

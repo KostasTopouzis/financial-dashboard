@@ -98,3 +98,71 @@ key into a SQL fragment written in code. URL text only ever reaches SQL as a par
   `/dashboard/invoices?status=overdue&sort=amount-desc`, `?issued=last-year`, `?sort=client-asc&page=2`;
   `/dashboard/customers?balance=owing&sort=last-desc`, `?balance=none`. Pagination counts match.
 - No commit (commits go through `/prepare-commit`).
+
+---
+
+# Step 4: the URL-writing hook and pending marker
+
+## Context
+Step 4 of `notes/UI-UX/Filters_and_Sorting/03_implementation_guide.md`, on `feat/list-filters`.
+Steps 0–3 are done (URL contract, parsers, data layer). This step adds the client-side pieces that
+every later toolbar control uses: one hook that holds the URL-writing rules, and a marker that lets
+`<Link>`s raise the same "pending" signal. Nothing imports them yet, so the app's behaviour doesn't
+change. Steps 5 and 6 wire them in.
+
+## Changes (`app/ui/list/` is new)
+1. **New `app/ui/list/use-list-params.ts`** (`'use client'`), code as in the guide:
+   - `ParamUpdates = Record<string, string | null>`.
+   - `useListParams()` returns `{ hrefWith, setParams, isPending }`.
+   - `hrefWith(updates)` starts from the current search params, applies each update (a falsy
+     value deletes the param), always drops `page`, and returns the bare pathname when no params
+     are left.
+   - `setParams(updates, optimistic?)` runs `optimistic` and then
+     `router.replace(href, { scroll: false })` inside `startTransition`.
+   - Keep the guide's comments (why it drops `page`, why it uses `replace`, why it runs in a transition).
+2. **New `app/ui/list/pending-marker.tsx`** (`'use client'`), code as in the guide:
+   - calls `useLinkStatus()` from `next/link` (exported by the installed Next) and renders
+     `<span data-pending="" hidden />` while the link's navigation is pending, otherwise `null`.
+
+## Verification
+- `npx tsc --noEmit` and eslint on the two files pass.
+- The behaviour can't be seen until Steps 5–6 use these pieces. Test it by hand then.
+- No commit (commits go through `/prepare-commit`).
+
+---
+
+# Step 5: the shared list components
+
+## Context
+Step 5 of `notes/UI-UX/Filters_and_Sorting/03_implementation_guide.md`, on `feat/list-filters`.
+Step 4 added `useListParams` (`app/ui/list/use-list-params.ts`) and `PendingMarker`
+(`app/ui/list/pending-marker.tsx`). This step adds the five toolbar components built on them.
+The pages aren't changed yet (Steps 6–8 do that), so the app's behaviour stays the same.
+
+## Changes (all in `app/ui/list/`, code as written in the guide)
+1. **`list-toolbar.tsx`** (server component): the slot layout with `search`, `action`, `filters` and `sort`.
+   Search and the action go in the top row. Filters go below, with the sort select pushed to the right
+   (`sm:ml-auto`).
+2. **`segmented-filter.tsx`** (`'use client'`): `param`, `label`, `options`, `value` and `defaultValue` props.
+   It uses `useOptimistic(value)` so the clicked option shows at once. Each segment has `aria-pressed`, and the
+   group sets `data-pending` while the navigation runs. It writes `null` when the default is chosen, and
+   copies the look of `app/ui/dashboard/revenue-period-filter.tsx`.
+3. **`select-filter.tsx`** (`'use client'`): the same props, with a `<select>` that has `field-input h-10 w-auto pl-3 pr-9`.
+   The label text is visible from the `sm` breakpoint up, and the select keeps `aria-label` on phones.
+   This one component is used for the Issued filter and for sorting.
+4. **`sortable-header.tsx`** (`'use client'`): a `<th>` with a `<Link>` built by `hrefWith`. It uses
+   `splitSort` from `app/lib/list-params.ts`. The first click picks the column's first listed sort, and the next
+   click flips the direction when the opposite sort exists. It sets `aria-sort` on the active column and shows
+   a `PendingMarker` inside the link. A column with no sorts renders as a plain `eyebrow` `<th>`.
+5. **`applied-filters.tsx`** (`'use client'`): exports the `AppliedFilter` type. It shows the result count
+   (`aria-live="polite"`) and neutral removable chips. Each chip is a `Link` to `hrefWith({ [param]: null })`.
+   When more than one filter is active it adds a "Clear filters" link. Every link holds a `PendingMarker`.
+
+The tokens they use (`line`, `line-strong`, `surface`, `surface-sunken`, `ink`, `muted`) and the
+`field-input` and `eyebrow` classes all exist in `tailwind.config.ts` and `app/ui/global.css`.
+
+## Verification
+- `npx tsc --noEmit` and `npx eslint app/ui/list` pass.
+- The components can't be seen until Steps 7–8 render them. Test them by hand then.
+- No commit (commits go through `/prepare-commit`).
+

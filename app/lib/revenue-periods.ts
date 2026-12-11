@@ -1,3 +1,5 @@
+import { parseOption, type ParamValue } from './list-params';
+
 // The date ranges the revenue chart can show. The chosen one lives in the
 // URL (?period=quarter), so it survives a reload and can be shared.
 //
@@ -32,8 +34,6 @@ export type RevenuePeriod = keyof typeof REVENUE_PERIODS;
 
 export const DEFAULT_REVENUE_PERIOD: RevenuePeriod = 'year';
 
-export function parseRevenuePeriod(value: unknown): RevenuePeriod {
-  return typeof value === 'string' && Object.hasOwn(REVENUE_PERIODS, value)
-    ? (value as RevenuePeriod)
-    : DEFAULT_REVENUE_PERIOD;
+export function parseRevenuePeriod(value: ParamValue): RevenuePeriod {
+  return parseOption(value, REVENUE_PERIODS, DEFAULT_REVENUE_PERIOD);
 }

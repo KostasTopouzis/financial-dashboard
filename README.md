@@ -19,6 +19,16 @@ The Ashby & Vale dashboard is a freelancer dashboard app that in its final versi
 
 ## New Features
 
+v0.9.5 puts the filter and sort controls on the invoices and clients pages. Invoices can be filtered by status and issue date, and clients by balance. Both lists can be sorted from a dropdown or by clicking a column header. A result count and removable filter chips show what's applied. While new results load after a search, filter, sort or page change, the current list stays on screen, dimmed.
+
+v0.9.4 adds the building blocks for the filter and sort controls: a toolbar layout, segmented and dropdown filters, sortable column headers and a row of removable filter chips with a result count. They appear on the invoices and clients pages in a later version.
+
+v0.9.3 makes the invoices and clients lists respond to filters and sorting in the page URL. Invoices can be narrowed by status and issue date and sorted by date, due date, amount or client. Clients can be narrowed by balance (owing, overdue, settled, no invoices) and sorted by name, amount outstanding, total paid, number of invoices or most recent invoice. The on-screen controls come next.
+
+v0.9.2 adds the groundwork for filters, sorting and search on the invoices and clients pages. The app can now read these settings from the page URL and safely ignore values it doesn't recognize. The controls themselves come in a later version.
+
+v0.9.1 documents the URL contract for the upcoming filters, sorting and search on the invoices and clients pages (`docs/ai/filter-and-sort-design/list-url-contract.md`).
+
 v0.9.0 gives the database a recorded history:
 
 - Every stage of the database schema, from the tutorial starter to today, is now a numbered SQL file in `db/migrations/`. Each stage can be rebuilt by replaying the files up to it, and new changes are added as new files.

@@ -1,25 +1,66 @@
 import Link from 'next/link';
 import { ChevronRightIcon } from '@heroicons/react/24/outline';
-import { fetchFilteredCustomers } from '@/app/lib/data';
 import CustomerAvatar from '@/app/ui/customers/avatar';
+import SortableHeader from '@/app/ui/list/sortable-header';
+import type { FormattedCustomersTable } from '@/app/lib/definitions';
+import {
+  CUSTOMER_LIST_DEFAULTS,
+  CUSTOMER_SORTS,
+  type CustomerListParams,
+} from '@/app/lib/customer-list';
 
-export default async function CustomersTable({ query }: { query: string }) {
-  const customers = await fetchFilteredCustomers(query);
+// Plain component: the page fetches the rows once (it also needs the count).
+export default function CustomersTable({
+  customers,
+  params,
+  hasFilters,
+}: {
+  customers: FormattedCustomersTable[];
+  params: CustomerListParams;
+  hasFilters: boolean;
+}) {
+  const { query } = params;
 
   if (customers.length === 0) {
+    // Clearing the filters keeps the search text: the search box is
+    // uncontrolled, so dropping `query` would leave stale text in it.
+    const clearHref = query
+      ? `/dashboard/customers?${new URLSearchParams({ query })}`
+      : '/dashboard/customers';
+
     return (
       <div className="mt-6 rounded border border-line bg-surface px-6 py-12 text-center">
         <p className="font-display text-xl font-semibold text-ink">
-          No clients found
+          {hasFilters ? 'No clients match these filters.' : 'No clients found'}
         </p>
-        <p className="mt-1 text-muted">
-          {query
-            ? 'Try a different name or email address.'
-            : 'Add your first client to start invoicing them.'}
-        </p>
+        {hasFilters ? (
+          <Link
+            href={clearHref}
+            replace
+            scroll={false}
+            className="mt-2 inline-block text-muted underline underline-offset-4 hover:text-ink"
+          >
+            Clear filters
+          </Link>
+        ) : (
+          <p className="mt-1 text-muted">
+            {query
+              ? 'Try a different name or email address.'
+              : 'Add your first client to start invoicing them.'}
+          </p>
+        )}
       </div>
     );
   }
+
+  // Shared by the sortable headers. Only Name has both directions, so a
+  // second click on the other columns keeps the order. The phone list has
+  // no headers; it relies on the sort select in the toolbar.
+  const sortProps = {
+    sort: params.sort,
+    sorts: Object.keys(CUSTOMER_SORTS),
+    defaultSort: CUSTOMER_LIST_DEFAULTS.sort,
+  };
 
   return (
     <div className="mt-6 overflow-hidden rounded border border-line bg-surface">
@@ -77,21 +118,13 @@ export default async function CustomersTable({ query }: { query: string }) {
         <table className="min-w-full text-sm text-ink">
           <thead className="border-b border-line bg-surface-sunken text-left">
             <tr>
-              <th scope="col" className="eyebrow px-6 py-3">
-                Client
-              </th>
+              <SortableHeader label="Client" column="name" className="px-6 py-3" {...sortProps} />
               <th scope="col" className="eyebrow px-3 py-3">
                 Email
               </th>
-              <th scope="col" className="eyebrow px-3 py-3 text-right">
-                Invoices
-              </th>
-              <th scope="col" className="eyebrow px-3 py-3 text-right">
-                Outstanding
-              </th>
-              <th scope="col" className="eyebrow py-3 pl-3 pr-6 text-right">
-                Paid
-              </th>
+              <SortableHeader label="Invoices" column="invoices" className="px-3 py-3 text-right" {...sortProps} />
+              <SortableHeader label="Outstanding" column="outstanding" className="px-3 py-3 text-right" {...sortProps} />
+              <SortableHeader label="Paid" column="paid" className="py-3 pl-3 pr-6 text-right" {...sortProps} />
             </tr>
           </thead>
           <tbody className="divide-y divide-line">

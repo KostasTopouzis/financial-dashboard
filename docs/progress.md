@@ -6,3 +6,5 @@
 6. Create favicon.
 7. Add invoice due dates, overdue status and aging view.
 8. Calculate revenue from paid invoices, with a date-range filter.
+9. Recreate migration history.
+10. NEXT:  Add filter and display options for the customers, and invoices pages.

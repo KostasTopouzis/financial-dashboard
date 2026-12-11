@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import Link from 'next/link';
 import CustomerAvatar from '@/app/ui/customers/avatar';
 import {
   UpdateInvoice,
@@ -8,30 +9,62 @@ import {
 import InvoiceStatus from '@/app/ui/invoices/status';
 import { formatDateToLocal, formatCurrency } from '@/app/lib/utils';
 import { fetchFilteredInvoices } from '@/app/lib/data';
+import {
+  INVOICE_LIST_DEFAULTS,
+  INVOICE_SORTS,
+  type InvoiceListParams,
+} from '@/app/lib/invoice-list';
+import SortableHeader from '@/app/ui/list/sortable-header';
 
 export default async function InvoicesTable({
-  query,
-  currentPage,
+  params,
+  hasFilters,
 }: {
-  query: string;
-  currentPage: number;
+  params: InvoiceListParams;
+  hasFilters: boolean;
 }) {
-  const invoices = await fetchFilteredInvoices(query, currentPage);
+  const { query } = params;
+  const invoices = await fetchFilteredInvoices(params);
 
   if (!invoices || invoices.length === 0) {
+    // Clearing the filters keeps the search text: the search box is
+    // uncontrolled, so dropping `query` would leave stale text in it.
+    const clearHref = query
+      ? `/dashboard/invoices?${new URLSearchParams({ query })}`
+      : '/dashboard/invoices';
+
     return (
       <div className="mt-6 rounded border border-line bg-surface px-6 py-12 text-center">
         <p className="font-display text-xl font-semibold text-ink">
-          No invoices found
+          {hasFilters ? 'No invoices match these filters.' : 'No invoices found'}
         </p>
-        <p className="mt-1 text-muted">
-          {query
-            ? 'Try a different name, email, amount or date.'
-            : 'Create your first invoice to see it listed here.'}
-        </p>
+        {hasFilters ? (
+          <Link
+            href={clearHref}
+            replace
+            scroll={false}
+            className="mt-2 inline-block text-muted underline underline-offset-4 hover:text-ink"
+          >
+            Clear filters
+          </Link>
+        ) : (
+          <p className="mt-1 text-muted">
+            {query
+              ? 'Try a different name, email, amount or date.'
+              : 'Create your first invoice to see it listed here.'}
+          </p>
+        )}
       </div>
     );
   }
+
+  // Shared by the sortable headers. The phone list has no headers; it
+  // relies on the sort select in the toolbar.
+  const sortProps = {
+    sort: params.sort,
+    sorts: Object.keys(INVOICE_SORTS),
+    defaultSort: INVOICE_LIST_DEFAULTS.sort,
+  };
 
   return (
     <div className="mt-6 overflow-hidden rounded border border-line bg-surface">
@@ -76,21 +109,13 @@ export default async function InvoicesTable({
         <table className="min-w-full text-sm text-ink">
           <thead className="border-b border-line bg-surface-sunken text-left">
             <tr>
-              <th scope="col" className="eyebrow px-6 py-3">
-                Client
-              </th>
+              <SortableHeader label="Client" column="client" className="px-6 py-3" {...sortProps} />
               <th scope="col" className="eyebrow px-3 py-3">
                 Email
               </th>
-              <th scope="col" className="eyebrow px-3 py-3 text-right">
-                Amount
-              </th>
-              <th scope="col" className="eyebrow px-3 py-3">
-                Date
-              </th>
-              <th scope="col" className="eyebrow px-3 py-3">
-                Due
-              </th>
+              <SortableHeader label="Amount" column="amount" className="px-3 py-3 text-right" {...sortProps} />
+              <SortableHeader label="Date" column="date" className="px-3 py-3" {...sortProps} />
+              <SortableHeader label="Due" column="due" className="px-3 py-3" {...sortProps} />
               <th scope="col" className="eyebrow px-3 py-3">
                 Status
               </th>

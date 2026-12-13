@@ -64,7 +64,6 @@ export default function CustomerForm({ customer }: { customer?: Customer }) {
   return (
     <form action={formAction} aria-describedby="form-error">
       <div className="rounded border border-line bg-surface p-4 md:p-6">
-        {/* Name */}
         <div className="mb-4">
           <label htmlFor="name" className="mb-2 block text-sm font-semibold text-ink">
             Name
@@ -85,7 +84,6 @@ export default function CustomerForm({ customer }: { customer?: Customer }) {
           <FieldErrors id="name-error" errors={state.errors?.name} />
         </div>
 
-        {/* Email */}
         <div className="mb-4">
           <label htmlFor="email" className="mb-2 block text-sm font-semibold text-ink">
             Email
@@ -106,7 +104,6 @@ export default function CustomerForm({ customer }: { customer?: Customer }) {
           <FieldErrors id="email-error" errors={state.errors?.email} />
         </div>
 
-        {/* Photo */}
         <fieldset>
           <legend className="mb-2 block text-sm font-semibold text-ink">
             Photo <span className="font-normal text-muted">(optional)</span>

@@ -1,4 +1,4 @@
-# Ashby & Vale Financial Dashboard v0.9.5
+# Ashby & Vale Financial Dashboard v0.9.6
 
 Ashby & Vale is a dashboard app for an imaginary financial services company. It allows users to create an account, log in and view their data in their own personal workspace. View your invoices and clients, create new ones, filter and sort them in meaningful ways.
 
@@ -17,7 +17,9 @@ Ashby & Vale is a dashboard app for an imaginary financial services company. It 
 ![Ashby & Vale Dashboard clients page](/public/screenshots/clients-page-filter-light.png "Clients Page | Light Theme")
 **Clients Page | Light Theme**
 
-## New Features (v0.9.0 - v0.9.5)
+## New Features (v0.9.0 - v0.9.6)
+
+v0.9.6 rewrites the code comments so they explain how the parts of the app connect and why the code is written as it is, replacing comments left over from the original Next.js tutorial.
 
 v0.9.5 puts the filter and sort controls on the invoices and clients pages. Invoices can be filtered by status and issue date, and clients by balance. Both lists can be sorted from a dropdown or by clicking a column header. A result count and removable filter chips show what's applied. While new results load after a search, filter, sort or page change, the current list stays on screen, dimmed.
 

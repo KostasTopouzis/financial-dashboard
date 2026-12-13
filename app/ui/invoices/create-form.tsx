@@ -32,7 +32,6 @@ export default function Form({
   return (
     <form action={formAction} aria-describedby="state-error">
       <div className="rounded border border-line bg-surface p-4 md:p-6">
-        {/* Customer Name */}
         <div className="mb-4">
           <label htmlFor="customer" className="mb-2 block text-sm font-semibold text-ink">
             Client
@@ -66,7 +65,6 @@ export default function Form({
             ))}
         </div>
 
-        {/* Invoice Amount */}
         <div className="mb-4">
           <label htmlFor="amount" className="mb-2 block text-sm font-semibold text-ink">
             Amount (USD)
@@ -95,7 +93,6 @@ export default function Form({
             ))}
         </div>
 
-        {/* Due date */}
         <div className="mb-4">
           <label htmlFor="dueDate" className="mb-2 block text-sm font-semibold text-ink">
             Due date
@@ -123,7 +120,6 @@ export default function Form({
             ))}
         </div>
 
-        {/* Invoice Status */}
         <fieldset>
           <legend className="mb-2 block text-sm font-semibold text-ink">
             Status

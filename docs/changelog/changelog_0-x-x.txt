@@ -1,5 +1,30 @@
 # The Ashby & Vale financial dashboard changelog
 
+v0.9.6: Code comments rewritten for the project's own context | 2026-12-13 16:43
+
+Category: documentation
+
+- app/lib/data.ts, app/lib/actions.ts, app/lib/definitions.ts:
+  tutorial-style comments replaced with notes on why the code is
+  as it is (parallel card queries, cents vs dollars, hand-written
+  row types that mirror db/migrations, fields the edit form omits).
+- app/lib/utils.ts: one summary comment for generatePagination in
+  place of the per-branch comments.
+- app/lib/invoice-terms.ts, app/lib/placeholder-data.ts,
+  db/client.ts, db/migrate.ts: comments reworded so they no longer
+  refer to earlier behaviour or address the reader.
+- auth.config.ts, proxy.ts: new comments on how the route guard,
+  the authorized callback and auth.ts fit together.
+- app/ui/skeletons.tsx, app/dashboard/invoices/error.tsx: comments
+  say where the skeletons are used and what reset() does.
+- app/ui/themes/ashby-vale.css, tailwind.config.ts: dropped the
+  Northmark example and the "later dark mode" note.
+- app/ui/customers/customer-form.tsx, app/ui/invoices/create-form.tsx,
+  app/ui/invoices/edit-form.tsx, app/ui/dashboard/nav-links.tsx:
+  removed comments that only repeated the field labels or code.
+- README.md: version (0.9.6) and New Features.
+- package.json: version bumped to 0.9.6.
+
 v0.9.5: Filter and sort controls on the list pages | 2026-12-10 12:07
 
 Category: frontend

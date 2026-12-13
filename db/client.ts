@@ -23,8 +23,9 @@ function isLocal(url: string) {
 }
 
 export function createSql(options: Options = {}, url = process.env.POSTGRES_URL) {
-  // Without a URL, keep the old behaviour: no error when the module is
-  // imported (for example during `next build`), only on the first query.
+  // Without a URL, still return a client: importing this module must not
+  // fail (for example during `next build`). The error comes on the first
+  // query instead.
   if (!url) return postgres({ ...options, ssl: 'require' });
   return postgres(url, { ...options, ssl: isLocal(url) ? false : 'require' });
 }

@@ -241,11 +241,10 @@ export async function createInvoice(prevState: State, formData: FormData) {
     redirect('/dashboard/invoices');
 }
 
-// Use Zod to update the expected types
+// The id comes from the URL, and the issue date never changes after
+// creation, so neither is read from the edit form.
 const UpdateInvoice = FormSchema.omit({ id: true, date: true });
- 
-// ...
- 
+
 export async function updateInvoice(id: string, prevState: State, formData: FormData) {
   const { id: userId } = await requireUser();
 

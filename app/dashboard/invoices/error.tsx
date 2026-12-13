@@ -11,7 +11,6 @@ export default function Error({
   reset: () => void;
 }) {
   useEffect(() => {
-    // Optionally log the error to an error reporting service
     console.error(error);
   }, [error]);
 
@@ -25,7 +24,7 @@ export default function Error({
       <button
         className="mt-4 rounded bg-primary px-4 py-2 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover"
         onClick={
-          // Attempt to recover by trying to re-render the invoices route
+          // Re-renders the invoices route segment without a full page reload.
           () => reset()
         }
       >

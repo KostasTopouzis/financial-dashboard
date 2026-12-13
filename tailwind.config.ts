@@ -2,7 +2,7 @@ import type { Config } from 'tailwindcss';
 
 // Semantic colors resolve to CSS variables defined by the active theme file
 // in app/ui/themes/. Keep component classes on these names so the brand
-// (and later dark mode) can change without touching components.
+// and the light/dark theme can change without touching components.
 const token = (name: string) => `rgb(var(--color-${name}) / <alpha-value>)`;
 
 const config: Config = {

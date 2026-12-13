@@ -1,6 +1,6 @@
-# Ashby & Vale Financial Dashboard v0.9.0
+# Ashby & Vale Financial Dashboard v0.9.5
 
-The Ashby & Vale dashboard is a freelancer dashboard app that in its final version will allow users to create an account, log in and view their data in their own personal workspace. 
+The Ashby & Vale dashboard is a dashboard app for a hypothetical finance services company that allows users to create an account, log in and view their data in their own personal workspace. View your invoices and clients, create new ones, filter and sort them in meaningful ways.
 
 ![Ashby & Vale Dashboard home page](/public/home-page-signup.png "Home Page")
 **Home Page**
@@ -11,13 +11,13 @@ The Ashby & Vale dashboard is a freelancer dashboard app that in its final versi
 ![Ashby & Vale Dashboard overview Page - dark Theme](/public/dashboard-page-revenue-refactor-dark.png "Overview Page | Dark Theme")
 **Overview Page | Dark Theme**
 
-![Ashby & Vale Dashboard invoices page](/public/invoices-page-overdue-light.png "Invoices Page | Light Theme")
+![Ashby & Vale Dashboard invoices page](/public/invoices-page-filter-light.png "Invoices Page | Light Theme")
 **Invoices Page | Light Theme**
 
-![Ashby & Vale Dashboard clients page](/public/clients-page-light.png "Clients Page | Light Theme")
+![Ashby & Vale Dashboard clients page](/public/clients-page-filter-light.png "Clients Page | Light Theme")
 **Clients Page | Light Theme**
 
-## New Features
+## New Features (following v0.9.0)
 
 v0.9.5 puts the filter and sort controls on the invoices and clients pages. Invoices can be filtered by status and issue date, and clients by balance. Both lists can be sorted from a dropdown or by clicking a column header. A result count and removable filter chips show what's applied. While new results load after a search, filter, sort or page change, the current list stays on screen, dimmed.
 
@@ -37,18 +37,11 @@ v0.9.0 gives the database a recorded history:
 
 ## Project History 
 
-After completing the Next.js App Router financial dashboard tutorial I sadly realized that it left the app in an incomplete and unsatisfactory state. Originally, I thought of creating a new, more modern dashboard application from scratch. After some thought though, I decided to grab the opportunity to refactor the already existing project in order to modernize its styling, give a more unique character to its brand name and logo presentation, and add extra functionality not implemented in the tutorial project itself. That would not only give me the chance to better internalize and review everything I had learned, but also work in a simulation of real working conditions, where it would often be necessary to refactor an existing codebase rather than creating one yourself anew.
+After completing the ![Next.js App Router financial dashboard tutorial](https://nextjs.org/learn/dashboard-app) I sadly realized that it left the app in an incomplete and unsatisfactory state. The styling was rather generic and characterless and functionality essential for a finance-management application was still missing. That is OK of course, since the purpose of the tutorial was to teach basic Next.js workflows and not create a full-fledged app, but still I was rather disappointed.
 
-## Portfolio Project Purpose
+Originally, I thought of creating a new, more modern dashboard application from scratch. After some thought though, I decided to grab the opportunity to refactor the already existing project in order to modernize its styling, give a more unique character to its brand name and logo presentation, and add extra functionality not implemented in the tutorial project itself. That would not only give me the chance to better internalize and review everything I had learned, but also work in a simulation of real working conditions, where it would often be necessary to refactor an existing codebase rather than creating one yourself anew. So, this project ended up being an exercise in major refactoring and techology migration.
 
-This project is a portfolio piece meant to demonstrate the following abilities:
-
-- The ability to thoroughly study and get acquainted with an existing codebase, draw conclusions as to what needs to be improved, and make suggestions therein.
-- The ability to refactor an existing project and migrate to different tools without compromising the integrity of the given tech stack.
-- The ability to organize a complex, multi-step workflow, by breaking it into pieces and follow them to the end.
-- The ability to organize resources efficiently and realistically.
-- A good grasp of React and Next.js fundamentals.
-- Experience with CI/CD operations, deployment workflows and configuration management.
+## Before/After 
 
 The app's core functionality as left after completing the tutorial (v0.1.0) was as follows:
 
@@ -68,22 +61,26 @@ After the end of the refactoring process, my aim is to present the user with the
 - See at a glance who owes money and how late the payment is, grouped into 0–30, 31–60 and 60+ days overdue.
 - View a revenue chart based on the payments actually received, and narrow it down to the last 30 days, the last quarter or the last year.
 
-## Skills Demonstrated
+## Portfolio Project Purpose
 
-My learning goals for this project (and, therefore, the skills it is meant to demonstrate) are mostly focused in the following areas:
+This project is a portfolio piece meant to demonstrate the following abilities:
 
-- an overall solid grasp of React and Next.js workflows
-- overall full-stack design and integration
-- implementation of serverless programming patterns
-- database integration, data fetching and streaming
-- security concerns (authentication, validation, login mechanisms)
-- implementation of appropriate business practices
-- a solid grasp of frontend and UI/UX skills (even though not my basic priority for this project)
-- familiarity with and integration of agentic workflows in the development process
-- the ability to efficiently self-organize a project's tasks
+- thoroughly study and get acquainted with an existing codebase, draw conclusions as to what needs to be improved, and make suggestions therein.
+- refactor an existing project and migrate to different tools without compromising the integrity of the given tech stack.
+- organize a complex, multi-step workflow, by breaking it into pieces and follow them to the end.
+- organize resources efficiently and realistically.
+- a good grasp of React and Next.js fundamentals and workflows.
+- experience with CI/CD operations (GitHub Actions, ci.yaml, PRs, main branch protection rulesets), deployment workflows and configuration management.
+- overall full-stack design and sub-system integration.
+- implementation of serverless programming patterns.
+- database integration, data fetching and streaming.
+- security concerns (authentication, validation, login mechanisms, here done with Auth.js v5).
+- implementation of appropriate business practices, particularly for financial applications.
+- a solid grasp of frontend and UI/UX skills.
+- familiarity with and integration of agentic workflows in the development process.
+- the ability to efficiently self-organize a project's tasks.
 - the ability to begin from a basic, generic functionality and gradually provide a more expertized and distinctive application purpose.
-- basic CI/CD workflows (GitHub Actions, ci.yaml, PRs, main branch protection rulesets)
-- communication and project presentation skills (and excellent English language skills) and attention to detail
+- documentation and project presentation skills, excellent English language skills, and attention to detail.
 
 ## Tech Stack
 
@@ -97,11 +94,19 @@ My learning goals for this project (and, therefore, the skills it is meant to de
 - ![ESLint](https://img.shields.io/badge/ESLint-10-4B32C3?logo=eslint&logoColor=white)
 - ![pnpm](https://img.shields.io/badge/pnpm-12-F69220?logo=pnpm&logoColor=white)
 
+## Styling Considerations
+
+A dashboard application should avoid visual tricks. The main functionality lies in the different ways the user can view and manipulate his/her data. The purpose was not to create something "flashy" but rather functional and easily decipherable.
+
+The delibaretely "old-fashioned" look of the dashboard is my choice. I wanted styling that reflected a combination of the(imagined) company's long-standing tradition and modern desing ideas that seem to favour a minimalistic framework, avoiding all excess and redundancy. 
+
+When I first started out, this project's main purpose wasn't so much to demonstrate UI/UX abilities. My original workflow was something like this: I would describe the brand/project aimed aesthetic and target audience (`docs/ai/design-directions/brand-character.md`), create or adjust the necessary skills (as found in the relevant `.claude` folder), set up guidelines and then ask Claude to present me with two or three alternative stylings that I can review and choose from. Then, I might tinker a bit with the code myself to refine them further, using my own sense of styling and appropriateness.
+
+As I gained more experience with design tools and my ideas matured that workflow gradually shifted. I would take over a greater part of the decision making myself and use Claude in different ways: from frontend designer to brainstorming interlocutor. I ended up taking almost all responsibility for the design myself, but Claude still made significant contributions.
+
 ## AI-Assisted Development
 
-It is impossible in our times to fully separate code written by AI and human hand. Claude Code was used as an AI coding assistant during the development of this project, but my contribution is more acutely felt in the areas highlighted in the **Skills** section. And of course in setting up the project, creating its initial template, defining its purpose and requirements, directing design iterations, reviewing generated code and integrating components into the application.
-
-Since this project's main purpose wasn't so much to demonstrate UI/UX abilities, my strategy was to describe the brand/project aimed aesthetic and target audience (`docs/ai/design-directions/brand-character.md`), create or adjust the necessary skills (as found in the relevant `.claude` folder), set up guidelines and then ask Claude to present me with two or three alternative stylings that I can review and choose from. Then, I may tinker a bit with the code myself to refine them further, using my own sense of styling and appropriateness.
+Claude Code was used as an AI coding assistant during the development of this project, but my contribution is more acutely felt in the areas highlighted in the **Skills** section. And of course in setting up the project, creating its initial template, defining its purpose and requirements, directing design iterations, reviewing generated code and integrating components into the application.
 
 AI-generated code was reviewed and adapted as needed. But the overall responsibility and any possible flaws of the project are mine.
 
@@ -129,9 +134,6 @@ You will need Node.js 22.18 or later (the database scripts are TypeScript files 
 
    # Secret used to sign login sessions (generate one with: npx auth secret)
    AUTH_SECRET=your-secret
-
-   # Base URL of the app
-   AUTH_URL=http://localhost:3000/api/auth
 
    # Supabase project URL and service role key, used to store client photos.
    # Keep the key secret: it is only ever used on the server.

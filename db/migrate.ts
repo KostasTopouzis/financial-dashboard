@@ -71,7 +71,8 @@ export async function migrate(sql: Sql, log: (msg: string) => void = () => {}) {
   const migrations = await listMigrations();
   let applied = await appliedVersions(sql);
 
-  // A database set up by the old /seed route has tables but no history.
+  // A database created before migrations existed (by an earlier version of
+  // the /seed route) has tables but no history.
   // Running 0001 on it would fail half-way through, so stop and explain.
   if (applied.size === 0) {
     const [{ exists }] = await sql<{ exists: boolean }[]>`

@@ -27,7 +27,6 @@ export default function EditInvoiceForm({
   return (
     <form action={formAction}>
       <div className="rounded border border-line bg-surface p-4 md:p-6">
-        {/* Customer Name */}
         <div className="mb-4">
           <label htmlFor="customer" className="mb-2 block text-sm font-semibold text-ink">
             Client
@@ -52,7 +51,6 @@ export default function EditInvoiceForm({
           </div>
         </div>
 
-        {/* Invoice Amount */}
         <div className="mb-4">
           <label htmlFor="amount" className="mb-2 block text-sm font-semibold text-ink">
             Amount (USD)
@@ -73,7 +71,6 @@ export default function EditInvoiceForm({
           </div>
         </div>
 
-        {/* Due date */}
         <div className="mb-4">
           <label htmlFor="dueDate" className="mb-2 block text-sm font-semibold text-ink">
             Due date
@@ -101,7 +98,6 @@ export default function EditInvoiceForm({
             ))}
         </div>
 
-        {/* Invoice Status */}
         <fieldset>
           <legend className="mb-2 block text-sm font-semibold text-ink">
             Status

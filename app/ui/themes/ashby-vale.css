@@ -8,7 +8,7 @@
  * Values are space-separated RGB channels so Tailwind opacity modifiers
  * work, e.g. `bg-brand/80`.
  *
- * To switch brand (e.g. to Northmark), add a sibling theme file with the
+ * To switch brand, add a sibling theme file with the
  * same token names (light and dark blocks), import it in app/layout.tsx
  * instead of this one, and update app/lib/brand.ts, app/ui/fonts.ts and
  * app/ui/brand-logo.tsx (which also exports the optional BrandPattern

@@ -2,8 +2,8 @@
 //
 // Every customer and invoice belongs to exactly one user
 // (its `user_id`). That ownership is what turns one shared dataset into a
-// separate workspace per account. Two demo users are seeded so you can
-// sign in as each of them and check that neither can see the other's data.
+// separate workspace per account. Two demo users are seeded so that signing
+// in as each of them shows that neither can see the other's data.
 import { DEFAULT_PAYMENT_TERMS_DAYS, addDaysIso, todayIso } from './invoice-terms';
 
 const users = [

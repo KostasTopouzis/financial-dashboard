@@ -5,7 +5,7 @@
 export const DEFAULT_PAYMENT_TERMS_DAYS = 30;
 
 // Dates are handled as plain "YYYY-MM-DD" strings in UTC, the same way
-// createInvoice has always stamped the issue date.
+// createInvoice stamps the issue date.
 export function todayIso() {
   return new Date().toISOString().split('T')[0];
 }

@@ -1,4 +1,5 @@
-// Loading animation
+// Placeholders shown through Suspense while the overview and list pages
+// load their data. `shimmer` is the moving highlight laid over each one.
 const shimmer =
   'before:absolute before:inset-0 before:-translate-x-full before:animate-[shimmer_2s_infinite] before:bg-gradient-to-r before:from-transparent before:via-surface/60 before:to-transparent motion-reduce:before:hidden';
 

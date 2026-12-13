@@ -32,8 +32,8 @@ const sql = createSql();
 type Fragment = postgres.Fragment;
 
 // Every function below starts with requireUser() and filters by its id.
-// Reading the session uses cookies, which also makes Next.js render these
-// pages per request, so the old `await connection()` calls are no longer
+// Reading the session uses cookies, which also makes Next.js render the
+// calling pages per request, so no other opt-out of static rendering is
 // needed.
 
 // Ids come from the URL, so they can be anything. Postgres throws on a
@@ -128,9 +128,8 @@ export async function fetchLatestInvoices() {
 export async function fetchCardData() {
   const { id: userId } = await requireUser();
   try {
-    // You can probably combine these into a single SQL query
-    // However, we are intentionally splitting them to demonstrate
-    // how to initialize multiple queries in parallel with JS.
+    // Three independent queries, started together and awaited with
+    // Promise.all, so the cards wait only for the slowest one.
     const invoiceCountPromise = sql`
       SELECT COUNT(*) FROM invoices WHERE user_id = ${userId}`;
     const customerCountPromise = sql`
@@ -344,7 +343,7 @@ export async function fetchInvoiceById(id: string) {
 
     const invoice = data.map((invoice) => ({
       ...invoice,
-      // Convert amount from cents to dollars
+      // Stored in cents; the edit form's amount field is in dollars.
       amount: invoice.amount / 100,
     }));
 

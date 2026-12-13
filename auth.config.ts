@@ -1,4 +1,8 @@
 import type { NextAuthConfig } from 'next-auth';
+
+// The part of the Auth.js setup that needs neither the database nor bcrypt.
+// proxy.ts runs it on every request to guard routes; auth.ts extends it
+// with the Credentials provider that checks passwords.
  
 export const authConfig = {
   pages: {
@@ -15,7 +19,7 @@ export const authConfig = {
         pathname === '/' || pathname === '/login' || pathname === '/signup';
       if (isOnDashboard) {
         if (isLoggedIn) return true;
-        return false; // Redirect unauthenticated users to login page
+        return false; // Auth.js redirects to pages.signIn
       } else if (isLoggedIn && isEntryPage) {
         return Response.redirect(new URL('/dashboard', nextUrl));
       }
@@ -31,5 +35,5 @@ export const authConfig = {
       return session;
     },
   },
-  providers: [], // Add providers with an empty array for now
+  providers: [], // Filled in by auth.ts
 } satisfies NextAuthConfig;

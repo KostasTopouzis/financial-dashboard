@@ -1,3 +1,5 @@
+# Topics Explored/Skills Improved
+
 * Code execution environments (client vs server) and their ramifications.
 * Network boundaries between client and server.
 * Routing mechanisms and models (routing libraries, file-system routing, server-side routing) and their difference from endpoint APIs.

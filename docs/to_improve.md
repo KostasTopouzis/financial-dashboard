@@ -1,0 +1,3 @@
+- The search bars for client and invoices search simultaneously for name, email and status. This may be confusing and unnecessary. Maybe search only in name and email?
+- The client profile page is still rather rudimentary. In the future, add a full list of personal data (first and last name, address, telephone number, etc.)
+- Separate name field for clients into three different fields: first name, middle name (optional), last name.
